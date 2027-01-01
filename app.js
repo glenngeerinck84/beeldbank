@@ -66,7 +66,7 @@ for(const m of EU)if(!LIJST.some(x=>x.naam===m.naam))LIJST.push({naam:m.naam,pla
 LIJST.sort((a,b)=>a.naam.localeCompare(b.naam,'nl'));
 {const op=new Map(LIJST.map(m=>[m.id,m]));for(const w of WERKEN)for(const m of w[1])op.get(m).n++}
 for(const q of['Q1131589','Q17339437','Q17153751'])if(MUSEA[q])MUSEA[q][0]='Wereldmuseum';
-const plat=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const plat=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bexlibris/g,'ex libris').trim();
 let idx=null;
 function index(){return idx||=WERKEN.map(w=>[plat(w[2]+' '+w[3]),plat(w[7]),plat(w[4]),plat(w[1].map(m=>MUSEA[m][0]).join(' '))].map(t=>' '+t+' '))}
 // Heel woord, gewone meervouds- en verkleinvormen, en bij langere woorden ook samenstellingen (windmolen).
@@ -238,10 +238,31 @@ function kiesLijst(){
     ||'<p>Geen doorzoekbaar museum met die naam. Kijk ook in de Museumlijst voor een link naar hun eigen site.</p>';
 }
 function openKeuze(){$('kf').value='';$('kh').textContent=state?.id===run?`Waar zoek je “${state.p.q}”?`:'In welk museum wil je zoeken?';kiesLijst();$('kd').showModal();$('kl').scrollTop=0}
+// Tikfouten: zoek het woord uit de collectie dat er het meest op lijkt
+function afstand(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return 9;
+  let v=[...Array(b.length+1).keys()],vv;
+  for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++){n[j]=Math.min(v[j]+1,n[j-1]+1,v[j-1]+(a[i-1]!==b[j-1]));if(vv&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])n[j]=Math.min(n[j],vv[j-2]+1)}vv=v;v=n;if(Math.min(...n)>max)return 9}
+  return v[b.length];
+}
+function bedoelde(q,n){
+  const I=index(),tel=new Map();
+  for(let k=0;k<WERKEN.length;k++)if(!n||WERKEN[k][1].some(m=>MUSEA[m][0]===n))for(const w of I[k].join(' ').split(' '))if(w.length>1)tel.set(w,(tel.get(w)||0)+1);
+  let anders=false;
+  const l=plat(q).split(' ').filter(Boolean).map(t=>{
+    if(t.length<4||tel.has(t))return t;
+    let b=t,s=0;const max=t.length>6?2:1;
+    for(const[w,c]of tel){const d=c>1&&w.length>3?afstand(t,w,max):9;if(d<=max){const p=(3-d)*1e6+c;if(p>s){s=p;b=w}}}
+    if(s)anders=true;return b;
+  });
+  const v=l.join(' ');
+  return anders&&lokaal(v,'',false).some(w=>!n||w[1].some(m=>MUSEA[m][0]===n))?v:'';
+}
 // Snelkeuze boven de resultaten
 function snel(s){
+  s.tip??={};const leeg=s.n?!s.per.get(s.n):!s.per.size,b=leeg?(s.tip[s.n]??=bedoelde(s.p.q,s.n)||(s.n&&bedoelde(s.p.q,''))||''):'';
   const l=[...s.per].sort((a,b)=>b[1]-a[1]);
-  $('top').innerHTML=s.n?`<button data-n="">Zoek “${esc(s.p.q)}” in alle musea</button>`:l.length<2?'':'<span>Toon alleen</span>'+l.slice(0,5).map(([n,c])=>`<button data-n="${esc(n)}">${esc(n)} <small>${c.toLocaleString('nl')}</small></button>`).join('')+(l.length>5?'<button data-meer>Ander museum kiezen</button>':'');
+  $('top').innerHTML=(b?`<button data-q="${esc(b)}"><b>Bedoelde je “${esc(b)}”?</b></button>`:'')+(s.n?`<button data-n="">Zoek “${esc(s.p.q)}” in alle musea</button>`:l.length<2?'':'<span>Toon alleen</span>'+l.slice(0,5).map(([n,c])=>`<button data-n="${esc(n)}">${esc(n)} <small>${c.toLocaleString('nl')}</small></button>`).join('')+(l.length>5?'<button data-meer>Ander museum kiezen</button>':''));
 }
 async function search(){
   const id=++run,q=$('q').value.trim();if(!q)return;
@@ -328,7 +349,7 @@ $('reg').onchange=()=>{if(keuze&&$('reg').value&&COL.get(keuze)!==$('reg').value
 $('kb').onclick=openKeuze;$('kw').onclick=()=>zetKeuze('');$('kf').oninput=kiesLijst;$('kx').onclick=()=>$('kd').close();
 $('kd').onclick=e=>{if(e.target===$('kd'))return $('kd').close();const b=e.target.closest('#kl button');if(b){$('kd').close();zetKeuze(b.dataset.n)}};
 $('kf').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('kl').querySelector('button')?.click()}};
-$('top').onclick=e=>{const b=e.target.closest('button');if(b)b.dataset.meer!=null?openKeuze():zetKeuze(b.dataset.n)};
+$('top').onclick=e=>{const b=e.target.closest('button');if(b?.dataset.q){$('q').value=b.dataset.q;return search()}if(b)b.dataset.meer!=null?openKeuze():zetKeuze(b.dataset.n)};
 $('dir').onclick=e=>{const b=e.target.closest('button');if(b)zetKeuze(b.dataset.n)};
 $('naam').oninput=showDir;
 $('more').onclick=page;$('t1').onclick=()=>tab('img');$('t2').onclick=()=>tab('dir');
