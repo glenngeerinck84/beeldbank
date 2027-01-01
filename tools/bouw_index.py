@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Bouwt ../index-data.js: kunstwerken met foto per museum (Wikidata, CC0).
+Draai eerst bouw_kmska.py met dezelfde cachemap voor de volledige KMSKA-collectie.
 Gebruik: python3 bouw_index.py [cachemap]   Opnieuw starten gaat verder waar het stopte."""
-import json,os,sys,time,urllib.parse,urllib.request,urllib.error
+import hashlib,json,os,sys,time,urllib.parse,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor
 HIER=os.path.dirname(os.path.abspath(__file__))
 CACHE=sys.argv[1] if len(sys.argv)>1 else os.path.join(HIER,'cache')
 os.makedirs(CACHE,exist_ok=True)
-REG={'BE':'?m wdt:P17 wd:Q31; wdt:P131+ wd:Q9337.','NL':'?m wdt:P17 wd:Q55.'}
+REG={'BE':'?m wdt:P17 wd:Q31; wdt:P131+ wd:Q9337.','NL':'?m wdt:P17 wd:Q55.',
+     'BR':'?m wdt:P17 wd:Q31; wdt:P131+ wd:Q240.'}
 def ask(naam,q):
     f=os.path.join(CACHE,naam+'.json')
     if os.path.exists(f):return json.load(open(f))
@@ -20,6 +22,8 @@ def ask(naam,q):
             h=getattr(e,'headers',None);time.sleep(min(60,int((h or {}).get('Retry-After') or 5*(poging+1))))
     print('MISLUKT',naam,flush=True);return None
 def lijst(r):
+    if r=='BR':  # andere volgorde: anders haalt Wikidata de tijdslimiet niet
+        return ask('musBR','SELECT ?m ?mLabel ?plaatsLabel (SAMPLE(?w) AS ?site) WHERE { { SELECT DISTINCT ?m WHERE { hint:Query hint:optimizer "None". ?m wdt:P131+ wd:Q240. ?m wdt:P31 ?k. ?k wdt:P279* wd:Q33506. } } FILTER NOT EXISTS{?m wdt:P576 []} OPTIONAL{?m wdt:P856 ?w} OPTIONAL{?m wdt:P131 ?plaats} SERVICE wikibase:label{bd:serviceParam wikibase:language "nl,en,fr,de".} } GROUP BY ?m ?mLabel ?plaatsLabel')
     return ask('mus'+r,'SELECT ?m ?mLabel ?plaatsLabel (SAMPLE(?w) AS ?site) WHERE { %s ?m wdt:P31/wdt:P279* wd:Q33506. FILTER NOT EXISTS{?m wdt:P576 []} OPTIONAL{?m wdt:P856 ?w} OPTIONAL{?m wdt:P131 ?plaats} SERVICE wikibase:label{bd:serviceParam wikibase:language "nl,en,fr,de".} } GROUP BY ?m ?mLabel ?plaatsLabel'%REG[r])
 def telling(r):
     return ask('tel'+r,'SELECT ?m (COUNT(*) AS ?n) WHERE { %s ?i wdt:P195 ?m; wdt:P18 []. } GROUP BY ?m'%REG[r])
@@ -42,7 +46,7 @@ for m in sorted(n,key=lambda k:-n[k]):
 if cur:pak.append(cur)
 print(len(musea),'musea,',len(n),'met werken,',sum(n.values()),'werken,',len(pak),'pakketten',flush=True)
 def haal(p):
-    v='VALUES ?m {%s} ?i wdt:P195 ?m; wdt:P18 ?g.'%' '.join('wd:'+m for m in p);k=p[0]
+    v='VALUES ?m {%s} ?i wdt:P195 ?m; wdt:P18 ?g.'%' '.join('wd:'+m for m in p);k=hashlib.md5(v.encode()).hexdigest()[:12]
     a=ask('w'+k,'SELECT ?i ?m (SAMPLE(?g) AS ?img) (SAMPLE(?nl) AS ?tn) (SAMPLE(?en) AS ?te) (MIN(YEAR(?j)) AS ?jaar) WHERE { %s OPTIONAL{?i rdfs:label ?nl. FILTER(LANG(?nl)="nl")} OPTIONAL{?i rdfs:label ?en. FILTER(LANG(?en)="en")} OPTIONAL{?i wdt:P571 ?j} } GROUP BY ?i ?m'%v)
     b=ask('c'+k,'SELECT ?i (SAMPLE(?l) AS ?maker) WHERE { %s ?i wdt:P170 ?c. ?c rdfs:label ?l. FILTER(LANG(?l)="nl") } GROUP BY ?i'%v)
     c=ask('d'+k,'SELECT DISTINCT ?i ?l WHERE { %s ?i wdt:P180|wdt:P921|wdt:P136 ?d. ?d rdfs:label ?l. FILTER(LANG(?l)="nl") }'%v)
@@ -58,8 +62,22 @@ with ThreadPoolExecutor(3) as ex:
                 if x['m'] not in W[x['i']][0]:W[x['i']][0].append(x['m'])
                 continue
             W[x['i']]=[[x['m']],x.get('tn') or x.get('te') or 'Zonder titel',x.get('te','') if x.get('tn') and x.get('te')!=x.get('tn') else '',mk.get(x['i'],''),x.get('jaar',''),urllib.parse.unquote(x['img'].split('FilePath/')[-1]),', '.join(sorted(set(d.get(x['i'],[]))))]
+KM='Q1471477';kf=os.path.join(CACHE,'kmska.json')
+if os.path.exists(kf):
+    # KMSKA's eigen gegevens gaan voor; dubbels uit Wikidata herkennen we aan het inventarisnummer.
+    K=[r for r in json.load(open(kf,encoding='utf-8')) if r['beeld']]
+    inv={r['inv']:r for r in K};dubbel=0
+    nrs=ask('inv'+KM,'SELECT ?i ?v WHERE { ?i p:P217 ?s. ?s ps:P217 ?v; pq:P195 wd:%s. }'%KM)or[]
+    nrs+=ask('inw'+KM,'SELECT ?i ?v WHERE { ?i wdt:P195 wd:%s; wdt:P217 ?v. }'%KM)or[]
+    for x in nrs:
+        w=W.get(x['i']);r=inv.get(x['v'])
+        if w and r and KM in w[0]:
+            r['onderwerp']=', '.join(dict.fromkeys([t for t in r['onderwerp'].split(', ')+w[6].split(', ') if t]))
+            r['ook']=[m for m in w[0] if m!=KM];del W[x['i']];dubbel+=1
+    for r in K:W['kmska:'+r['id']]=[[KM]+r.get('ook',[]),r['titel'],r['en'],r['maker'],r['jaar'],r['beeld'],r['onderwerp'],r['recht']]
+    print('KMSKA:',len(K),'werken,',dubbel,'dubbels samengevoegd')
 with open(os.path.join(HIER,'..','index-data.js'),'w',encoding='utf-8') as f:
-    f.write('// Gemaakt door tools/bouw_index.py. Bron: Wikidata (CC0).\nwindow.MUSEA=')
+    f.write('// Gemaakt door tools/bouw_index.py. Bronnen: Wikidata (CC0) en datahub Vlaamse Kunstcollectie.\nwindow.MUSEA=')
     json.dump(musea,f,ensure_ascii=False,separators=(',',':'));f.write(';\nwindow.WERKEN=[\n')
     f.write(',\n'.join(json.dumps([i]+w,ensure_ascii=False,separators=(',',':')) for i,w in W.items()));f.write('\n];\n')
 print('klaar:',len(W),'werken;',sum(bool(w[6]) for w in W.values()),'met onderwerp;',fout,'pakketten onvolledig')

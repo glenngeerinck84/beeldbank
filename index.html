@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Beeldbank musea Vlaanderen en Nederland</title>
+<title>Beeldbank musea Vlaanderen, Brussel en Nederland</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#161512);--ink:light-dark(#171511,#f5f1e6);--mut:light-dark(#625d51,#b3ab99);--line:light-dark(#dcd7ca,#3b382f);--top:#f4bd19;--pan:light-dark(#f5f2e9,#23211c);--acc:light-dark(#a3280f,#ff9b80)}
@@ -36,19 +36,19 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mut);fon
 #key,#naam{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;width:100%;max-width:320px}
 @media(max-width:640px){#grid{columns:2;column-gap:10px}.d,#dir li{grid-template-columns:minmax(0,1fr)}form button{padding-inline:14px}}
 </style></head><body>
-<header><div class="w"><h1>Zoek in de musea van Vlaanderen en Nederland</h1>
+<header><div class="w"><h1>Zoek in de musea van Vlaanderen, Brussel en Nederland</h1>
 <form id="s" role="search"><input id="q" type="search" aria-label="Zoekwoord" placeholder="Bijvoorbeeld kat, molen of stilleven" autofocus><button type="button" id="zoek">Zoek</button></form>
 <nav><button id="t1" aria-pressed="true">Beelden</button><button id="t2" aria-pressed="false">Alle musea</button></nav></div></header>
 <main class="w">
-<div class="f"><select id="reg" aria-label="Gebied"><option value="">Vlaanderen en Nederland</option><option value="BE">Vlaanderen</option><option value="NL">Nederland</option></select>
-<select id="mus" aria-label="Museum"><option value="">Alle musea met resultaten</option></select>
-<input id="naam" hidden aria-label="Filter op naam of plaats" placeholder="Filter op naam of plaats" autocomplete="off"><label id="ol"><input type="checkbox" id="open">Alleen vrij te hergebruiken</label></div>
+<div class="f"><select id="reg" aria-label="Gebied"><option value="">Alle gebieden</option><option value="BE">Vlaanderen</option><option value="BR">Brussel</option><option value="NL">Nederland</option></select>
+<select id="mus" aria-label="Museum"><option value="">Alle collecties met resultaten</option></select>
+<input id="naam" hidden aria-label="Filter op naam of plaats" placeholder="Filter op naam of plaats" autocomplete="off"><label id="el"><input type="checkbox" id="erf" checked>Ook gebouwen en monumenten</label><label id="ol"><input type="checkbox" id="open">Alleen vrij te hergebruiken</label></div>
 <p class="st" id="st" role="status">Typ een zoekwoord om te beginnen.</p>
 <p id="blok" class="note" hidden><b>De foto’s worden hier geblokkeerd.</b> Waarschijnlijk bekijk je dit bestand in een voorbeeldweergave of zonder internet. Download het en open het in Chrome, Edge, Firefox of Safari.</p>
 <noscript><p class="note"><b>Zoeken werkt niet in deze weergave.</b> Download het bestand en open het op een computer in Chrome, Edge, Firefox of Safari.</p></noscript>
 <div id="grid"></div><ul id="dir" hidden></ul><button id="more" hidden>Meer laden</button></main>
-<footer><div class="w"><p>De beelden komen uit Europeana (live) en Wikimedia Commons (index van december 2026), de museumlijst uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je onder Alle musea, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron.</p>
+<footer><div class="w"><p>De beelden komen live uit Europeana, de Inventaris Onroerend Erfgoed en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata en de Vlaamse Kunstcollectie, met de KMSKA-collectie). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je onder Alle musea, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron.</p>
 <details><summary>Eigen Europeana-sleutel</summary><p>Zonder sleutel gebruikt de pagina de gedeelde demosleutel. Een eigen sleutel is gratis aan te vragen bij Europeana en blijft in deze browser.</p><input id="key" aria-label="Europeana-sleutel" autocomplete="off"></details></div></footer>
 <dialog id="dlg" aria-label="Details"></dialog>
-<script src="index-data.js"></script>
-<script src="app.js"></script></body></html>
+<script src="index-data.js?v=2"></script>
+<script src="app.js?v=2"></script></body></html>
