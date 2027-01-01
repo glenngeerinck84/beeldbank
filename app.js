@@ -65,6 +65,7 @@ const LIJST=Object.values(MUSEA).map(([naam,plaats,site,land],i)=>({naam,plaats,
 for(const m of EU)if(!LIJST.some(x=>x.naam===m.naam))LIJST.push({naam:m.naam,plaats:'',site:'',land:m.land,id:'',n:0});
 LIJST.sort((a,b)=>a.naam.localeCompare(b.naam,'nl'));
 {const op=new Map(LIJST.map(m=>[m.id,m]));for(const w of WERKEN)for(const m of w[1])op.get(m).n++}
+for(const q of['Q1131589','Q17339437','Q17153751'])if(MUSEA[q])MUSEA[q][0]='Wereldmuseum';
 const plat=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 let idx=null;
 function index(){return idx||=WERKEN.map(w=>[plat(w[2]+' '+w[3]),plat(w[7]),plat(w[4]),plat(w[1].map(m=>MUSEA[m][0]).join(' '))].map(t=>' '+t+' '))}
@@ -208,10 +209,40 @@ async function bronnen(p){
   else if(!p.reg||p.reg==='NL')l.push({naam:'Wikimedia Commons',musea:['Wereldmuseum'],max:9950,haal:st=>wereld(p,st)});
   return l;
 }
+/* ---------- Eén museum kiezen ---------- */
+let keuze='';
+const COL=new Map([[ERF,'BE'],...EU.map(m=>[m.naam,m.land])]);
+for(const w of WERKEN)for(const m of w[1])if(!COL.has(MUSEA[m][0]))COL.set(MUSEA[m][0],MUSEA[m][3]);
+const AFK={'Koninklijk Museum voor Schone Kunsten Antwerpen':'kmska','Museum voor Schone Kunsten Gent':'msk','Museum aan de Stroom':'mas','Rijksmuseum van Oudheden':'rmo','Koninklijke Musea voor Kunst en Geschiedenis':'kmkg','Koninklijke Musea voor Schone Kunsten van België':'kmskb','Wereldmuseum':'tropenmuseum volkenkunde afrika','Inventaris Onroerend Erfgoed':'gebouwen monumenten'};
+const BEKEND=['Wereldmuseum','Rijksmuseum Amsterdam','Koninklijk Museum voor Schone Kunsten Antwerpen','KBR (Koninklijke Bibliotheek van België)','Museum Plantin-Moretus','MoMu - ModeMuseum Antwerpen','Museum voor Schone Kunsten Gent','Groeningemuseum','Mauritshuis','Museum Boijmans Van Beuningen',ERF].filter(n=>COL.has(n));
+const GEBIED={BE:'Vlaanderen',BR:'Brussel',NL:'Nederland'};
+function zetKeuze(n){
+  keuze=n;$('kb').textContent=n||'Alle musea';$('kw').hidden=!n;$('q').placeholder=n?'Zoek in '+n:'Bijvoorbeeld kat, molen of stilleven';
+  let opnieuw=false;
+  if(n&&$('reg').value&&$('reg').value!==COL.get(n)){$('reg').value='';opnieuw=true}
+  if(n===ERF&&(!$('erf').checked||$('open').checked)){$('erf').checked=true;$('open').checked=false;opnieuw=true}
+  if(view!=='img')tab('img',true);
+  const q=$('q').value.trim();
+  if(!q){run++;state=null;items=[];$('grid').textContent=$('top').textContent='';$('more').hidden=$('edb').hidden=true;
+    say(n?`Typ een zoekwoord om in ${n} te zoeken.`:'Typ een zoekwoord om te beginnen.');$('q').focus()}
+  else if(!opnieuw&&state&&state.id===run&&state.p.q===q)kies();else search();
+}
+function kiesLijst(){
+  const f=plat($('kf').value),per=state?.id===run?state.per:new Map();
+  const l=[...COL].filter(([n])=>!f||plat(n+' '+(AFK[n]||'')).includes(f)).sort((a,b)=>(per.get(b[0])||0)-(per.get(a[0])||0)||BEKEND.includes(b[0])-BEKEND.includes(a[0])||a[0].localeCompare(b[0],'nl'));
+  $('kl').innerHTML=(f?'':'<button data-n=""><b>Alle musea</b></button>')+l.map(([n,g])=>`<button data-n="${esc(n)}"${n===keuze?' aria-current="true"':''}><b>${esc(n)}</b><span>${per.get(n)?per.get(n).toLocaleString('nl')+' beelden':GEBIED[g]}</span></button>`).join('')
+    ||'<p>Geen doorzoekbaar museum met die naam. Kijk ook in de Museumlijst voor een link naar hun eigen site.</p>';
+}
+function openKeuze(){$('kf').value='';$('kh').textContent=state?.id===run?`Waar zoek je “${state.p.q}”?`:'In welk museum wil je zoeken?';kiesLijst();$('kd').showModal();$('kl').scrollTop=0}
+// Snelkeuze boven de resultaten
+function snel(s){
+  const l=[...s.per].sort((a,b)=>b[1]-a[1]);
+  $('top').innerHTML=s.n?`<button data-n="">Zoek “${esc(s.p.q)}” in alle musea</button>`:l.length<2?'':'<span>Toon alleen</span>'+l.slice(0,5).map(([n,c])=>`<button data-n="${esc(n)}">${esc(n)} <small>${c.toLocaleString('nl')}</small></button>`).join('')+(l.length>5?'<button data-meer>Ander museum kiezen</button>':'');
+}
 async function search(){
   const id=++run,q=$('q').value.trim();if(!q)return;
-  const p={q,reg:$('reg').value,open:$('open').checked},keep=$('mus').value;
-  items=[];$('grid').textContent='';$('more').hidden=true;say('Zoeken in alle collecties…');
+  const p={q,reg:$('reg').value,open:$('open').checked};
+  items=[];$('grid').textContent=$('top').textContent='';$('more').hidden=true;say('Zoeken in alle collecties…');
   // Alleen een link: de voorwaarden van erfgoeddatabank.be staan niet toe de inhoud elders te tonen.
   $('edb').hidden=p.reg&&p.reg!=='BE';$('edl').href='https://erfgoeddatabank.be/nl/collectie/?q='+encodeURIComponent(q);
   $('edl').textContent=`zoek “${q}” in de Erfgoeddatabank`;
@@ -221,15 +252,13 @@ async function search(){
   if(id!==run)return;
   const per=new Map(),tel=(n,c)=>c&&per.set(n,(per.get(n)||0)+c);
   for(const b of bron)if(b.eerste){if(b.eerste.per)for(const[n,c]of b.eerste.per)tel(n,c);else tel(b.musea[0],b.eerste.total)}
-  for(const w of alle)for(const m of w[1])if(!p.reg||MUSEA[m][3]===p.reg)tel(MUSEA[m][0],1);
-  $('mus').innerHTML=`<option value="">${per.size?per.size===1?'1 collectie':`Alle ${per.size} collecties`:'Geen collecties'} met resultaten</option>`+[...per].sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<option value="${esc(n)}">${esc(n)} (${c.toLocaleString('nl')})</option>`).join('');
-  if(per.has(keep))$('mus').value=keep;
+  for(const w of alle)for(const n of new Set(w[1].filter(m=>!p.reg||MUSEA[m][3]===p.reg).map(m=>MUSEA[m][0])))tel(n,1);
   state={id,p,alle,bron,per};
   kies();
 }
 async function kies(){
   const s=state;if(!s)return;
-  const n=$('mus').value;s.beurt=(s.beurt||0)+1;s.n=n;
+  const n=keuze;s.beurt=(s.beurt||0)+1;s.n=n;
   items=[];$('grid').textContent='';
   s.lok=n?s.alle.filter(w=>w[1].some(m=>MUSEA[m][0]===n)):s.alle;s.li=0;
   for(const b of s.bron){
@@ -237,6 +266,7 @@ async function kies(){
     b.total=b.klaar?0:b.eerste.total;
     b.wacht=!n||b.musea.length===1?b.eerste:null;
   }
+  $('edb').hidden=!!n||!!s.p.reg&&s.p.reg!=='BE';
   await page();
 }
 async function page(){
@@ -256,7 +286,9 @@ async function page(){
   add(mix);
   $('more').disabled=false;$('more').hidden=(s.bron.every(b=>b.klaar)&&s.li>=s.lok.length)||view!=='img';
   const n=s.lok.length+s.bron.reduce((t,b)=>t+b.total,0),f=s.bron.filter(b=>b.fout).map(b=>b.naam),w=f.length?` Nu niet bereikbaar: ${f.join(', ')}.`:'';
-  say(n?`${n.toLocaleString('nl')} beelden uit ${s.n?'deze collectie':s.per.size+(s.per.size===1?' collectie':' collecties')}.${w}`:`Niets gevonden. Probeer een ander woord, of zoek per museum onder Alle musea.${w}`,f.length);
+  const q=s.p.q;
+  say(n?`${n.toLocaleString('nl')} ${n===1?'beeld':'beelden'} voor “${q}” ${s.n?'in '+s.n:`uit ${s.per.size===1?'1 collectie':s.per.size+' collecties'}`}.${w}`:s.n?`Niets gevonden voor “${q}” in ${s.n}.${w}`:`Niets gevonden. Probeer een ander woord, of zoek per museum in de Museumlijst.${w}`,f.length);
+  snel(s);
 }
 function add(n){
   const o=items.length;items.push(...n);
@@ -276,19 +308,25 @@ function showDir(){
   const r=$('reg').value,q=$('q').value.trim(),n=plat($('naam').value),l=LIJST.filter(m=>(!r||m.land===r)&&(!n||plat(m.naam+' '+m.plaats).includes(n)));
   say(`${l.length.toLocaleString('nl')} musea. ${q?`De zoeklinks zoeken naar “${q}”.`:'Typ bovenaan een zoekwoord om per museum te zoeken.'}`);
   $('dir').innerHTML=l.map(m=>{let h='';try{h=new URL(m.site).hostname.replace(/^www\./,'')}catch{}
-    return`<li><b>${esc(m.naam)}</b><span>${esc(m.plaats)}</span><div>${m.n?`<span>${m.n.toLocaleString('nl')} beelden ingebouwd</span>`:''}${m.site?`<a target="_blank" rel="noopener" href="${esc(m.site)}">Website</a>`:''}${h&&q?`<a target="_blank" rel="noopener" href="https://www.google.com/search?udm=2&q=${encodeURIComponent('site:'+h+' '+q)}">Zoek beelden</a>`:''}</div></li>`}).join('');
+    return`<li><b>${esc(m.naam)}</b><span>${esc(m.plaats)}</span><div>${COL.has(MUSEA[m.id]?.[0]||m.naam)?`<button data-n="${esc(MUSEA[m.id]?.[0]||m.naam)}">Zoek in deze collectie</button>`:''}${m.site?`<a target="_blank" rel="noopener" href="${esc(m.site)}">Website</a>`:''}${h&&q?`<a target="_blank" rel="noopener" href="https://www.google.com/search?udm=2&q=${encodeURIComponent('site:'+h+' '+q)}">Zoek beelden</a>`:''}</div></li>`}).join('');
 }
-function tab(v){
+function tab(v,stil){
   view=v;const d=v==='dir';
   $('t1').setAttribute('aria-pressed',!d);$('t2').setAttribute('aria-pressed',d);
-  $('grid').hidden=$('mus').hidden=$('ol').hidden=$('el').hidden=d;$('dir').hidden=$('naam').hidden=!d;if(d)$('edb').hidden=true;$('more').hidden=true;
+  $('grid').hidden=$('top').hidden=$('waar').hidden=$('ol').hidden=$('el').hidden=d;$('dir').hidden=$('naam').hidden=!d;if(d)$('edb').hidden=true;$('more').hidden=true;
+  if(stil)return;
   if(d)showDir();else if($('q').value.trim())search();else say('Typ een zoekwoord om te beginnen.');
 }
 const go=()=>view==='dir'?showDir():search();
 $('s').onsubmit=e=>e.preventDefault();
 $('zoek').onclick=go;$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('q').blur();go()}};
-$('reg').onchange=()=>{$('mus').value='';go()};$('open').onchange=$('erf').onchange=search;
-$('mus').onchange=kies;$('naam').oninput=showDir;
+$('reg').onchange=()=>{if(keuze&&$('reg').value&&COL.get(keuze)!==$('reg').value){keuze='';$('kb').textContent='Alle musea';$('kw').hidden=true;$('q').placeholder='Bijvoorbeeld kat, molen of stilleven'}go()};$('open').onchange=$('erf').onchange=search;
+$('kb').onclick=openKeuze;$('kw').onclick=()=>zetKeuze('');$('kf').oninput=kiesLijst;$('kx').onclick=()=>$('kd').close();
+$('kd').onclick=e=>{if(e.target===$('kd'))return $('kd').close();const b=e.target.closest('#kl button');if(b){$('kd').close();zetKeuze(b.dataset.n)}};
+$('kf').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('kl').querySelector('button')?.click()}};
+$('top').onclick=e=>{const b=e.target.closest('button');if(b)b.dataset.meer!=null?openKeuze():zetKeuze(b.dataset.n)};
+$('dir').onclick=e=>{const b=e.target.closest('button');if(b)zetKeuze(b.dataset.n)};
+$('naam').oninput=showDir;
 $('more').onclick=page;$('t1').onclick=()=>tab('img');$('t2').onclick=()=>tab('dir');
 $('grid').onclick=e=>{const c=e.target.closest('.c');if(c)detail(items[c.dataset.i])};
 $('grid').addEventListener('error',e=>{if(e.target.tagName!=='IMG')return;e.target.hidden=true;if(!gelukt&&++mis>=4)$('blok').hidden=false},true);

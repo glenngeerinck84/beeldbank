@@ -19,6 +19,13 @@ form button{background:#171511;color:#fff;border:0;font-weight:600;padding-inlin
 .f select{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;max-width:100%}
 .f label{display:flex;align-items:center;gap:8px}.f [type=checkbox]{width:20px;min-height:20px}
 nav{display:flex;gap:20px;margin-top:16px}nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#171511;padding:4px 0;font-weight:600}nav [aria-pressed=true]{border-color:#171511}
+#waar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-weight:600}
+#kb{background:#fff;color:#171511;border:2px solid #171511;font-weight:600;max-width:100%;text-align:left}#kb::after{content:"";display:inline-block;margin-left:10px;border:5px solid transparent;border-top-color:currentColor;border-bottom:0;vertical-align:middle}
+#kw{background:none;border:0;color:#171511;text-decoration:underline;padding-inline:8px}
+#top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}#top:empty{display:none}#top small{color:var(--mut);font-size:14px;margin-left:4px}
+#kd{width:min(560px,94vw);padding:20px}.kk{display:flex;justify-content:space-between;gap:12px;align-items:start}.kk h2{margin:4px 0 14px;line-height:1.15}
+#kf{width:100%;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:8px 12px}
+#kl{height:min(56vh,460px);overflow-y:auto;margin-top:10px}#kl button{display:flex;justify-content:space-between;gap:14px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;padding:10px 6px}#kl button:hover,#kl [aria-current]{background:var(--pan)}#kl span{color:var(--mut);font-size:14px;flex:none}
 .st{margin:0 0 14px;color:var(--mut)}.err{color:var(--acc)}
 .note{background:var(--top);color:#171511;padding:14px 18px;border-radius:4px}
 #grid{columns:240px;column-gap:14px}
@@ -38,18 +45,20 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mut);fon
 </style></head><body>
 <header><div class="w"><h1>Zoek in de musea van Vlaanderen, Brussel en Nederland</h1>
 <form id="s" role="search"><input id="q" type="search" aria-label="Zoekwoord" placeholder="Bijvoorbeeld kat, molen of stilleven" autofocus><button type="button" id="zoek">Zoek</button></form>
-<nav><button id="t1" aria-pressed="true">Beelden</button><button id="t2" aria-pressed="false">Alle musea</button></nav></div></header>
+<div id="waar"><span>Zoek in</span><button type="button" id="kb" aria-haspopup="dialog">Alle musea</button><button type="button" id="kw" hidden>Wis keuze</button></div>
+<nav><button id="t1" aria-pressed="true">Beelden</button><button id="t2" aria-pressed="false">Museumlijst</button></nav></div></header>
 <main class="w">
 <div class="f"><select id="reg" aria-label="Gebied"><option value="">Alle gebieden</option><option value="BE">Vlaanderen</option><option value="BR">Brussel</option><option value="NL">Nederland</option></select>
-<select id="mus" aria-label="Museum"><option value="">Alle collecties met resultaten</option></select>
 <input id="naam" hidden aria-label="Filter op naam of plaats" placeholder="Filter op naam of plaats" autocomplete="off"><label id="el"><input type="checkbox" id="erf" checked>Ook gebouwen en monumenten</label><label id="ol"><input type="checkbox" id="open">Alleen vrij te hergebruiken</label></div>
 <p class="st" id="st" role="status">Typ een zoekwoord om te beginnen.</p>
+<div id="top"></div>
 <p id="edb" class="st" hidden>Meer Vlaams erfgoed, van heemkringen tot kerken: <a id="edl" target="_blank" rel="noopener">zoek dit ook in de Erfgoeddatabank</a></p>
 <p id="blok" class="note" hidden><b>De foto’s worden hier geblokkeerd.</b> Waarschijnlijk bekijk je dit bestand in een voorbeeldweergave of zonder internet. Download het en open het in Chrome, Edge, Firefox of Safari.</p>
 <noscript><p class="note"><b>Zoeken werkt niet in deze weergave.</b> Download het bestand en open het op een computer in Chrome, Edge, Firefox of Safari.</p></noscript>
 <div id="grid"></div><ul id="dir" hidden></ul><button id="more" hidden>Meer laden</button></main>
-<footer><div class="w"><p>De beelden komen live uit Europeana, de Inventaris Onroerend Erfgoed, het Wereldmuseum (via Colonial Collections) en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata en de Vlaamse Kunstcollectie, met de KMSKA-collectie). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je onder Alle musea, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron.</p>
+<footer><div class="w"><p>De beelden komen live uit Europeana, de Inventaris Onroerend Erfgoed, het Wereldmuseum (via Colonial Collections) en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata en de Vlaamse Kunstcollectie, met de KMSKA-collectie). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je in de Museumlijst, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron.</p>
 <details><summary>Eigen Europeana-sleutel</summary><p>Zonder sleutel gebruikt de pagina de gedeelde demosleutel. Een eigen sleutel is gratis aan te vragen bij Europeana en blijft in deze browser.</p><input id="key" aria-label="Europeana-sleutel" autocomplete="off"></details></div></footer>
+<dialog id="kd" aria-labelledby="kh"><div class="kk"><h2 id="kh">In welk museum wil je zoeken?</h2><button id="kx">Sluiten</button></div><input id="kf" type="search" aria-label="Typ de naam van een museum" placeholder="Typ een naam, bijvoorbeeld Wereldmuseum" autocomplete="off"><div id="kl"></div></dialog>
 <dialog id="dlg" aria-label="Details"></dialog>
-<script src="index-data.js?v=6"></script>
-<script src="app.js?v=6"></script></body></html>
+<script src="index-data.js?v=7"></script>
+<script src="app.js?v=7"></script></body></html>
