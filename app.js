@@ -69,10 +69,17 @@ const plat=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 let idx=null;
 function index(){return idx||=WERKEN.map(w=>[plat(w[2]+' '+w[3]),plat(w[7]),plat(w[4]),plat(w[1].map(m=>MUSEA[m][0]).join(' '))].map(t=>' '+t+' '))}
 // Heel woord, gewone meervouds- en verkleinvormen, en bij langere woorden ook samenstellingen (windmolen).
+// Woordfamilie: erotiek, erotisch, erotische. Ook gebruikt om Europeana ruimer te bevragen.
+function familie(t){
+  const m=/^(.{3,})(iek|ische?|isch)$/.exec(t);
+  return m?[t,m[1]+'iek',m[1]+'isch',m[1]+'ische'].filter((x,i,a)=>a.indexOf(x)===i):[t];
+}
 function vormen(t){
   const v=new Set([t,t+'s',t+'en',t+'n',t+'je',t+'jes',t+'tje',t+t.at(-1)+'en',t+t.at(-1)+'e']);
   if(/en$/.test(t)&&t.length>4){const k=t.slice(0,-2);v.add(k);if(k.at(-1)===k.at(-2))v.add(k.slice(0,-1))}
   if(/s$/.test(t)&&t.length>4)v.add(t.slice(0,-1));
+  for(const x of familie(t))v.add(x);
+  if(t.length>4)v.add(/e$/.test(t)?t.slice(0,-1):t+'e');
   return[...v];
 }
 function patroon(t){
@@ -99,10 +106,14 @@ function kaart(w){
 }
 
 /* ---------- Europeana ---------- */
+function euVraag(q){
+  const w=q.replace(/[^\p{L}\p{N}' -]/gu,' ').replace(/(^|\s)-+/g,'$1').trim().replace(/\b(AND|OR|NOT)\b/g,x=>x.toLowerCase()).split(/\s+/).filter(Boolean);
+  return w.map(t=>{const f=familie(t.toLowerCase());return f.length>1?'('+f.join(' OR ')+')':t}).join(' ')||'""';
+}
 async function europeana(p,mus,start,facet){
   const uit={items:[],total:0,per:new Map()};
   if(!mus.length)return uit;
-  const u=new URLSearchParams({wskey:store.get('key')||'api2demo',query:p.q.replace(/[^\p{L}\p{N}' -]/gu,' ').replace(/(^|\s)-+/g,'$1').trim().replace(/\b(AND|OR|NOT)\b/g,x=>x.toLowerCase())||'""',thumbnail:'true',rows:'48',start:String(start),profile:facet?'rich facets':'rich'});
+  const u=new URLSearchParams({wskey:store.get('key')||'api2demo',query:euVraag(p.q),thumbnail:'true',rows:'48',start:String(start),profile:facet?'rich facets':'rich'});
   if(facet){u.set('facet','DATA_PROVIDER');u.set('f.DATA_PROVIDER.facet.limit','3000')}
   u.append('qf','TYPE:IMAGE');if(p.open)u.set('reusability','open');
   u.append('qf','DATA_PROVIDER:('+mus.map(m=>'"'+m.eu+'"').join(' OR ')+')');
@@ -150,11 +161,14 @@ async function wereldIds(q){
   const foto=b=>`SELECT DISTINCT ?s WHERE { { SELECT DISTINCT ?s WHERE { ${b} } } GRAPH <${G}images-objects> { ?s crm:P65_shows_visual_item ?v } } LIMIT ${WMAX}`;
   const [titel,begrip]=await Promise.all([
     sparql(foto(`?s dct:title ?t. ${f('?t')}`)),
-    sparql(`SELECT DISTINCT ?c WHERE { ?c a skos:Concept; skos:prefLabel ?l. ${f('?l')} } LIMIT 300`)]);
-  const V=begrip.map(b=>`<${b.c}>`).join(' ');
+    sparql(`SELECT DISTINCT ?c ?smal WHERE { ?c a skos:Concept; skos:prefLabel|skos:altLabel ?l. ${f('?l')} OPTIONAL { ?c skos:narrower ?smal } } LIMIT 1500`)]);
+  // Eerst de begrippen zelf, dan hun directe onderbegrippen.
+  const V=[...new Set([...begrip.map(b=>b.c),...begrip.map(b=>b.smal)].filter(Boolean))].slice(0,400).map(c=>`<${c}>`).join(' ');
   const rest=V?await Promise.all([
     sparql(foto(`GRAPH <${G}keyword-objects> { VALUES ?c { ${V} } ?s crm:P2_has_type ?c }`)),
-    sparql(foto(`GRAPH <${G}geography-objects> { VALUES ?c { ${V} } ?p crm:P7_took_place_at ?c. ?s crm:P108i_was_produced_by ?p }`))]):[];
+    sparql(foto(`GRAPH <${G}geography-objects> { VALUES ?c { ${V} } ?p crm:P7_took_place_at ?c. ?s crm:P108i_was_produced_by ?p }`)),
+    sparql(foto(`GRAPH <${G}material-objects> { VALUES ?c { ${V} } ?s crm:P45_consists_of ?c }`)),
+    sparql(foto(`GRAPH <${G}depiction-objects> { VALUES ?c { ${V} } ?b crm:P138_represents ?c. ?s crm:P65_shows_visual_item ?b }`))]):[];
   return[...new Set([titel,...rest].flat().map(x=>x.s))];
 }
 let wmLaatst={};
