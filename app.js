@@ -1,3 +1,5 @@
+// Oude pagina uit het geheugen van de browser met deze nieuwe code? Dan één keer vers ophalen.
+if(window.VERSIE!==11&&!/[?&]vers=11/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+'?vers=11');throw Error('Pagina wordt ververst')}
 'use strict';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -262,8 +264,9 @@ async function wereld(p,start){
 /* ---------- Zoeken ---------- */
 // Elke live bron heeft: naam, musea (namen die eronder vallen), haal(start, gekozen museum).
 /* ---------- Musea bij LDmax: elk museum heeft een eigen zoekpunt ---------- */
-async function ldVraag(id,q,ms){
-  const j=await getJSON('https://sparql.ldmax.nl/'+id+'?'+new URLSearchParams({query:'PREFIX s:<https://schema.org/> '+q}),{signal:AbortSignal.timeout(ms),headers:{Accept:'application/sparql-results+json'}});
+async function ldVraag(id,q,ms,stop){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);stop?.addEventListener('abort',()=>c.abort());
+  const j=await getJSON('https://sparql.ldmax.nl/'+id+'?'+new URLSearchParams({query:'PREFIX s:<https://schema.org/> '+q}),{signal:c.signal,headers:{Accept:'application/sparql-results+json'}}).finally(()=>clearTimeout(t));
   return j.results.bindings.map(b=>Object.fromEntries(Object.entries(b).map(([k,v])=>[k,v.value])));
 }
 // De fotoserver van deze twee lag in januari 2027 plat: alleen meedoen als hun foto's laden.
@@ -274,13 +277,13 @@ async function ldZoek(p){
   const F=w.map(t=>`FILTER(REGEX(STR(?t),"${t.length>4?'':'(^|[^a-z])'}(${vormen(t).join('|')})${t.length>5?'':'([^a-z]|$)'}","i"))`).join(' ');
   const v=`SELECT ?o (SAMPLE(?n) AS ?titel) (SAMPLE(?f) AS ?foto) WHERE { { ?o s:name ?t. ${F} ?o s:associatedMedia ?m } UNION { ?o s:description ?t. ${F} ?o s:associatedMedia ?m } UNION { { SELECT DISTINCT ?c WHERE { ?c s:name ?t. ${F} ?c a ?k. FILTER(?k IN (s:DefinedTerm,s:Person,s:Organization,s:Place)) } } ?o s:about|s:artform|s:creator ?c; s:associatedMedia ?m } ?m s:thumbnailUrl ?f. ?o s:name ?n } GROUP BY ?o LIMIT 2000`;
   const uit=await ldUit,rij=LD.filter(m=>!uit.includes(m.id)).sort((a,b)=>(b.naam===keuze)-(a.naam===keuze)),n=rij.length;let fout=0,open=n,start=false;
-  // Na 5 seconden tonen we wat er is; tragere musea komen er achteraf bij.
+  // Na 2,5 seconde tonen we wat er is; tragere musea komen er achteraf bij.
   const bij=(naam,l)=>{per.set(naam,l.length);lijst.push(...l)},vroeg=[];
-  const werk=async()=>{for(let m;m=rij.shift();){let l=[];try{l=(await ldVraag(m.id,v,45000)).map(x=>({...x,m}))}catch{fout++}open--;
+  const werk=async()=>{for(let m;!p.stop.signal.aborted&&(m=rij.shift());){let l=[];try{l=(await ldVraag(m.id,v,45000,p.stop.signal)).map(x=>({...x,m}))}catch{fout++}open--;
     if(!start)l.length&&vroeg.push(l);else if(l.length){bij(m.naam,l);ldLaat(p,m.naam,l.length)}
     if(start&&!open)ldLaat(p)}};
   const alles=Promise.all(Array.from({length:5},werk));
-  await Promise.race([alles,new Promise(r=>setTimeout(r,5000))]);
+  await Promise.race([alles,new Promise(r=>setTimeout(r,2500))]);
   if(fout>n/2||open===n)throw Error('LDmax');
   start=true;
   for(const l of vroeg)per.set(l[0].m.naam,l.length);
@@ -306,16 +309,19 @@ async function ldmax(p,start,n){
     return{titel:x.titel,museum:x.m.naam,ld:true,img:f.replace('/!250,250/','/330,/'),groot:f.replace('/!250,250/','/!960,960/'),link:l,recht:'https://creativecommons.org/licenses/by-sa/4.0/',bron:'LDmax, Netwerk Digitaal Erfgoed',
       meer:async()=>{const r=(await ldVraag(x.m.id,`SELECT (GROUP_CONCAT(DISTINCT ?mk;separator=", ") AS ?maker) (SAMPLE(?d) AS ?jaar) (SAMPLE(?b) AS ?uitleg) (GROUP_CONCAT(DISTINCT ?k;separator=", ") AS ?onderwerp) WHERE { VALUES ?o { <${l}> } OPTIONAL{?o s:creator/s:name ?mk} OPTIONAL{?o s:dateCreated ?d} OPTIONAL{?o s:description ?b} OPTIONAL{?o s:about|s:artform ?c. ?c s:name ?k} }`,10000))[0];return r}}})};
 }
-async function bronnen(p){
-  const ldaf=await ldUit;
-  const vol=(!p.reg||p.reg==='NL')&&await wmOk;
-  const eu=EU.filter(m=>(!p.reg||m.land===p.reg)&&!(vol&&m.naam===WM)&&!m.arch&&(m.naam!=='Amsterdam Museum'||ldaf.includes('Q1820897'))),l=[{naam:'Europeana',musea:eu.map(m=>m.naam),max:950,haal:(st,n)=>europeana(p,n?eu.filter(m=>m.naam===n):eu,st,st===1&&!n)}];
-  const ar=EU.filter(m=>m.arch&&(!p.reg||m.land===p.reg));
-  if($('arch').checked&&ar.length)l.push({naam:'Europeana (archieven)',musea:ar.map(m=>m.naam),max:950,haal:(st,n)=>europeana(p,n?ar.filter(m=>m.naam===n):ar,st,st===1&&!n)});
-  if(!p.reg||p.reg==='NL')l.push({naam:'LDmax',musea:LD.map(m=>m.naam),max:1e5,haal:(st,n)=>ldmax(p,st,n)});
+// Elke bron apart, zodat een trage bron de andere niet ophoudt.
+const gauw=(p,anders)=>Promise.race([p,new Promise(r=>setTimeout(r,1000,anders))]);
+function bronnen(p){
+  const nl=!p.reg||p.reg==='NL',l=[],eu=(naam,kies)=>l.push((async()=>{
+    const vol=await gauw(wmOk,true),uit=await gauw(ldUit,['Q1820897']);
+    const m=EU.filter(m=>(!p.reg||m.land===p.reg)&&kies(m)&&!(vol&&m.naam===WM)&&(m.naam!=='Amsterdam Museum'||uit.includes('Q1820897')));
+    return{naam,musea:m.map(m=>m.naam),max:950,haal:(st,n)=>europeana(p,n?m.filter(m=>m.naam===n):m,st,st===1&&!n)};
+  })());
+  eu('Europeana',m=>!m.arch);
+  if($('arch').checked)eu('Europeana (archieven)',m=>m.arch);
   if($('erf').checked&&!p.open&&(!p.reg||p.reg==='BE'))l.push({naam:ERF,musea:[ERF],max:1e5,haal:st=>erfgoed(p,st)});
-  if(vol)l.push({naam:WM,musea:[WM],max:WMAX*3,haal:st=>wereldVol(p,st)});
-  else if(!p.reg||p.reg==='NL')l.push({naam:'Wikimedia Commons',musea:['Wereldmuseum'],max:9950,haal:st=>wereld(p,st)});
+  if(nl)l.push(wmOk.then(vol=>vol?{naam:WM,musea:[WM],max:WMAX*3,haal:st=>wereldVol(p,st)}:{naam:'Wikimedia Commons',musea:[WM],max:9950,haal:st=>wereld(p,st)}),
+    {naam:'LDmax',musea:LD.map(m=>m.naam),max:1e5,haal:(st,n)=>ldmax(p,st,n)});
   return l;
 }
 /* ---------- Eén museum kiezen ---------- */
@@ -366,45 +372,56 @@ function bedoelde(q,n){
 }
 // Snelkeuze boven de resultaten
 function snel(s){
-  s.tip??={};const leeg=s.n?!s.per.get(s.n):!s.per.size,b=leeg?(s.tip[s.n]??=bedoelde(s.p.q,s.n)||(s.n&&bedoelde(s.p.q,''))||''):'';
+  s.tip??={};const leeg=s.bezig?false:s.n?!s.per.get(s.n):!s.per.size,b=leeg?(s.tip[s.n]??=bedoelde(s.p.q,s.n)||(s.n&&bedoelde(s.p.q,''))||''):'';
   const l=[...s.per].sort((a,b)=>b[1]-a[1]);
   $('top').innerHTML=(b?`<button data-q="${esc(b)}"><b>Bedoelde je “${esc(b)}”?</b></button>`:'')+(s.n?`<button data-n="">Zoek “${esc(s.p.q)}” in alle musea</button>`:l.length<2?'':'<span>Toon alleen</span>'+l.slice(0,5).map(([n,c])=>`<button data-n="${esc(n)}">${esc(n)} <small>${c.toLocaleString('nl')}</small></button>`).join('')+(l.length>5?'<button data-meer>Ander museum kiezen</button>':''));
 }
+let vorige=null;
 async function search(){
   const id=++run,q=$('q').value.trim();if(!q)return;
-  const p={q,reg:$('reg').value,open:$('open').checked};
+  vorige?.abort();const p={q,reg:$('reg').value,open:$('open').checked,stop:vorige=new AbortController()};
   items=[];$('grid').textContent=$('top').textContent='';$('more').hidden=true;say('Zoeken in alle collecties…');
   // Alleen een link: de voorwaarden van erfgoeddatabank.be staan niet toe de inhoud elders te tonen.
   $('edb').hidden=p.reg&&p.reg!=='BE';$('edl').href='https://erfgoeddatabank.be/nl/collectie/?q='+encodeURIComponent(q);
   $('edl').textContent=`zoek “${q}” in de Erfgoeddatabank`;
   await new Promise(r=>setTimeout(r));
-  const alle=lokaal(q,p.reg,p.open),bron=await bronnen(p);if(id!==run)return;
-  await Promise.all(bron.map(async b=>{try{b.eerste=schoon(q)?await b.haal(1):{items:[],total:0}}catch{b.fout=true}}));
-  if(id!==run)return;
-  const per=new Map(),tel=(n,c)=>c&&per.set(n,(per.get(n)||0)+c);
-  for(const b of bron)if(b.eerste){if(b.eerste.per)for(const[n,c]of b.eerste.per)tel(n,c);else tel(b.musea[0],b.eerste.total)}
+  const alle=lokaal(q,p.reg,p.open),per=new Map(),s={id,p,alle,bron:[],per,bezig:0};
+  const tel=(n,c)=>c&&per.set(n,(per.get(n)||0)+c);
   for(const w of alle)for(const n of new Set(w[1].filter(m=>!p.reg||MUSEA[m][3]===p.reg).map(m=>MUSEA[m][0])))tel(n,1);
-  state={id,p,alle,bron,per};
+  let getoond=false;
+  const klaar=Promise.all(bronnen(p).map(async b=>{
+    s.bezig++;b=await b;
+    try{b.eerste=schoon(q)?await b.haal(1):{items:[],total:0}}catch{b.fout=true}
+    if(id!==run)return;
+    s.bezig--;s.bron.push(b);
+    if(b.eerste){if(b.eerste.per)for(const[n,c]of b.eerste.per)tel(n,c);else tel(b.musea[0],b.eerste.total)}
+    if(getoond){begin(b,s.n);return page([b])}
+  }));
+  // Na ruim een seconde tonen we wat er is; de rest vult aan.
+  await Promise.race([klaar,new Promise(r=>setTimeout(r,1200))]);
+  if(id!==run)return;
+  getoond=true;state=s;
   kies();
+}
+function begin(b,n){
+  b.start=1;b.klaar=!!b.fout||!!n&&!b.musea.includes(n);
+  b.total=b.klaar?0:b.eerste.total;
+  b.wacht=!n||b.musea.length===1?b.eerste:null;
 }
 async function kies(){
   const s=state;if(!s)return;
   const n=keuze;s.beurt=(s.beurt||0)+1;s.n=n;
   items=[];$('grid').textContent='';
   s.lok=n?s.alle.filter(w=>w[1].some(m=>MUSEA[m][0]===n)):s.alle;s.li=0;
-  for(const b of s.bron){
-    b.start=1;b.klaar=!!b.fout||!!n&&!b.musea.includes(n);
-    b.total=b.klaar?0:b.eerste.total;
-    b.wacht=!n||b.musea.length===1?b.eerste:null;
-  }
+  for(const b of s.bron)begin(b,n);
   $('edb').hidden=!!n||!!s.p.reg&&s.p.reg!=='BE';
   await page();
 }
-async function page(){
+async function page(alleen){
   const s=state;if(!s)return;const beurt=s.beurt,oud=()=>s!==state||beurt!==s.beurt||s.id!==run;
   $('more').disabled=true;
-  const la=s.lok.slice(s.li,s.li+=PER).map(kaart);
-  const rijen=await Promise.all(s.bron.map(async b=>{
+  const la=alleen?[]:s.lok.slice(s.li,s.li+=PER).map(kaart);
+  const rijen=await Promise.all((alleen||s.bron).map(async b=>{
     if(b.klaar)return[];
     try{
       const r=b.wacht||await b.haal(b.start,s.n);if(oud())return[];
@@ -419,9 +436,10 @@ async function page(){
   meld(s);
 }
 function meld(s){
-  const n=s.lok.length+s.bron.reduce((t,b)=>t+b.total,0),f=s.bron.filter(b=>b.fout&&(!s.n||b.musea.includes(s.n))).map(b=>b.naam==='LDmax'?'enkele grote Nederlandse musea':b.naam),w=f.length?` Nu niet bereikbaar: ${f.join(', ')}.`:s.p.ldR?.open&&(!s.n||LD.some(m=>m.naam===s.n))?' Er wordt nog verder gezocht…':'';
+  const n=s.lok.length+s.bron.reduce((t,b)=>t+b.total,0),f=s.bron.filter(b=>b.fout&&(!s.n||b.musea.includes(s.n))).map(b=>b.naam==='LDmax'?'enkele grote Nederlandse musea':b.naam),w=f.length?` Nu niet bereikbaar: ${f.join(', ')}.`:s.bezig||s.p.ldR?.open&&(!s.n||LD.some(m=>m.naam===s.n))?' Er wordt nog verder gezocht…':'';
   const q=s.p.q;
-  say(n?`${n.toLocaleString('nl')} ${n===1?'beeld':'beelden'} voor “${q}” ${s.n?'in '+s.n:`uit ${s.per.size===1?'1 collectie':s.per.size+' collecties'}`}.${w}`:s.n?`Niets gevonden voor “${q}” in ${s.n}.${w}`:`Niets gevonden. Probeer een ander woord, of zoek per museum in de Museumlijst.${w}`,f.length);
+  if(!n&&s.bezig)say('Zoeken in alle collecties…');
+  else say(n?`${n.toLocaleString('nl')} ${n===1?'beeld':'beelden'} voor “${q}” ${s.n?'in '+s.n:`uit ${s.per.size===1?'1 collectie':s.per.size+' collecties'}`}.${w}`:s.n?`Niets gevonden voor “${q}” in ${s.n}.${w}`:`Niets gevonden. Probeer een ander woord, of zoek per museum in de Museumlijst.${w}`,f.length);
   snel(s);
 }
 function add(n){
@@ -454,6 +472,7 @@ function tab(v,stil){
 }
 const go=()=>view==='dir'?showDir():search();
 $('s').onsubmit=e=>e.preventDefault();
+addEventListener('unhandledrejection',e=>{console.error(e.reason)});
 $('zoek').onclick=go;$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('q').blur();go()}};
 $('reg').onchange=()=>{if(keuze&&$('reg').value&&COL.get(keuze)!==$('reg').value){keuze='';$('kb').textContent='Alle musea';$('kw').hidden=true;$('q').placeholder='Bijvoorbeeld kat, molen of stilleven'}go()};$('open').onchange=$('erf').onchange=$('arch').onchange=search;
 $('kb').onclick=openKeuze;$('kw').onclick=()=>zetKeuze('');$('kf').oninput=kiesLijst;$('kx').onclick=()=>$('kd').close();
