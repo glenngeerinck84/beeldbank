@@ -91,7 +91,7 @@ function lokaal(q,reg,open){
   const t=plat(q).split(' ').filter(Boolean).map(patroon);if(!t.length)return[];
   const I=index(),uit=[],g=[3,2,2,1];
   for(let k=0;k<WERKEN.length;k++){
-    const w=WERKEN[k];if(reg&&!w[1].some(m=>MUSEA[m][3]===reg)||open&&w[8]!=null&&!/creativecommons\.org\/(publicdomain|licenses\/by(-sa)?\/)/.test(w[8]))continue;
+    const w=WERKEN[k];if(reg&&!w[1].some(m=>MUSEA[m][3]===reg)||open&&w[0].startsWith('dams:')||open&&w[8]!=null&&!/creativecommons\.org\/(publicdomain|licenses\/by(-sa)?\/)/.test(w[8]))continue;
     let som=0;
     for(const r of t){let s=0;for(let f=0;f<4;f++)if(r.test(I[k][f]))s+=g[f];if(!s){som=0;break}som+=s}
     if(som)uit.push([som,w]);
@@ -102,6 +102,10 @@ function kaart(w){
   const k={titel:w[2],maker:w[4],jaar:w[5],museum:w[1].map(m=>MUSEA[m][0]).join(', '),onderwerp:w[7]};
   if(w[0].startsWith('kmska:'))return{...k,img:url(w[6])+'/full/330,/0/default.jpg',groot:url(w[6])+'/full/960,/0/default.jpg',
     link:'https://kmska.be/collection/work/id/'+encodeURIComponent(w[0].slice(6)),recht:url(w[8]),bron:'KMSKA via Vlaamse Kunstcollectie'};
+  if(w[0].startsWith('dams:')){
+    const b='https://dams.antwerpen.be/',f=b+'api/iiif/3/'+encodeURIComponent(w[6])+'/full/',l=b+'assets/'+encodeURIComponent(w[0].slice(5));
+    return{...k,img:f+'330,/0/default.jpg',groot:f+'!960,960/0/default.jpg',link:l,recht:l,rechtNaam:'Collectie Stad Antwerpen, '+k.museum+'. Vraag het museum of je het beeld mag hergebruiken',bron:'DAMS Stad Antwerpen'};
+  }
   const f=encodeURIComponent(w[6].replace(/ /g,'_')),b='https://commons.wikimedia.org/wiki/';
   return{...k,img:b+'Special:FilePath/'+f+'?width=330',groot:b+'Special:FilePath/'+f+'?width=960',link:b+'File:'+f,recht:b+'File:'+f,rechtNaam:'Zie de bestandspagina',bron:'Wikimedia Commons'};
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bouwt ../index-data.js: kunstwerken met foto per museum (Wikidata, CC0).
-Draai eerst bouw_kmska.py met dezelfde cachemap voor de volledige KMSKA-collectie.
+Draai eerst bouw_kmska.py en bouw_antwerpen.py met dezelfde cachemap voor KMSKA en de Antwerpse collecties.
 Gebruik: python3 bouw_index.py [cachemap]   Opnieuw starten gaat verder waar het stopte."""
 import hashlib,json,os,sys,time,urllib.parse,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -80,8 +80,27 @@ if os.path.exists(kf):
             r['ook']=[m for m in w[0] if m!=KM];del W[x['i']];dubbel+=1
     for r in K:W['kmska:'+r['id']]=[[KM]+r.get('ook',[]),r['titel'],r['en'],r['maker'],r['jaar'],r['beeld'],r['onderwerp'],r['recht']]
     print('KMSKA:',len(K),'werken,',dubbel,'dubbels samengevoegd')
+af=os.path.join(CACHE,'antwerpen.json')
+if os.path.exists(af):
+    # Stad Antwerpen (bouw_antwerpen.py). Werken die al via Wikidata in de index zitten, slaan we over.
+    AN={'Museum Mayer van den Bergh':'Q1699233','Rubenshuis':'Q775644','MAS':'Q1646305','Museum Vleeshuis | Klank van de Stad':'Q2801959','Brouwershuis':'Q19921779','Red Star Line Museum':'Q23090950',
+        'Museum Plantin-Moretus':'Q595802','6afc9564-a971-4a55-902c-161a578f2901':'Q595802','Erfgoedbibliotheek Hendrik Conscience':'Q2564527','Letterenhuis':'Q3813695','Maagdenhuis':'Q2491109'}
+    musea['Q2801959'][0]='Museum Vleeshuis'
+    musea.setdefault('Q2564527',['Erfgoedbibliotheek Hendrik Conscience','Antwerpen','https://www.consciencebibliotheek.be','BE'])
+    musea.setdefault('Q3813695',['Letterenhuis','Antwerpen','https://letterenhuis.be/','BE'])
+    musea.setdefault('Q2491109',['Maagdenhuis','Antwerpen','http://www.maagdenhuismuseum.be','BE'])
+    nr=lambda t:''.join(c for c in t.upper() if c.isalnum())
+    al={(x['m'],nr(x['v'])) for x in ask('invAntw','SELECT ?m ?i ?v WHERE { VALUES ?m {%s} ?i wdt:P195 ?m; wdt:P217 ?v. }'%' '.join('wd:'+m for m in sorted(set(AN.values())))) or [] if x['i'] in W}
+    erbij=dubbel=0
+    for r in json.load(open(af,encoding='utf-8')):
+        m=AN.get(r['beheer'])
+        if not m:continue
+        if r['inv'] and (m,nr(r['inv'])) in al:dubbel+=1;continue
+        t=r['titel'] or r['soort'].capitalize() or 'Zonder titel'
+        W['dams:'+r['id']]=[[m],t,'',r['maker'],'',r['beeld'],'; '.join(x for x in(r['soort'],r['tekst']) if x)];erbij+=1
+    print('Antwerpen:',erbij,'werken erbij,',dubbel,'dubbels overgeslagen')
 with open(os.path.join(HIER,'..','index-data.js'),'w',encoding='utf-8') as f:
-    f.write('// Gemaakt door tools/bouw_index.py. Bronnen: Wikidata (CC0) en datahub Vlaamse Kunstcollectie.\nwindow.MUSEA=')
+    f.write('// Gemaakt door tools/bouw_index.py. Bronnen: Wikidata (CC0), datahub Vlaamse Kunstcollectie en DAMS Stad Antwerpen.\nwindow.MUSEA=')
     json.dump(musea,f,ensure_ascii=False,separators=(',',':'));f.write(';\nwindow.WERKEN=[\n')
     f.write(',\n'.join(json.dumps([i]+w,ensure_ascii=False,separators=(',',':')) for i,w in W.items()));f.write('\n];\n')
 print('klaar:',len(W),'werken;',sum(bool(w[6]) for w in W.values()),'met onderwerp;',fout,'pakketten onvolledig')
