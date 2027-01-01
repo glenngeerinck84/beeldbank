@@ -33,7 +33,7 @@ nav{display:flex;gap:20px;margin-top:16px}nav button{background:none;border:0;bo
 .note{background:var(--top);color:#171511;padding:14px 18px;border-radius:4px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px 14px}
 .c{position:relative}.k{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
-.c img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:var(--pan);border-radius:3px}.k:hover b{text-decoration:underline}
+.c img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:var(--pan);border-radius:3px}.c i{display:grid;place-items:center;aspect-ratio:1;background:var(--pan);color:var(--mut);border-radius:3px}.k:hover b{text-decoration:underline}
 .c b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;margin-top:7px;overflow-wrap:anywhere}.c span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.35;color:var(--mut);margin-top:2px}
 .h{position:absolute;top:6px;right:6px;width:44px;padding:0;border:0;border-radius:50%;background:#fffe;color:#171511;display:grid;place-items:center}.h svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.8}.h[aria-pressed=true] svg{fill:#c8351a;stroke:#c8351a}
 #ook{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}#ook:empty{display:none}#ook button{padding-block:4px}#ook [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -67,10 +67,11 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mut);fon
 <p id="blok" class="note" hidden><b>De foto’s worden hier geblokkeerd.</b> Waarschijnlijk bekijk je dit bestand in een voorbeeldweergave of zonder internet. Download het en open het in Chrome, Edge, Firefox of Safari.</p>
 <noscript><p class="note"><b>Zoeken werkt niet in deze weergave.</b> Download het bestand en open het op een computer in Chrome, Edge, Firefox of Safari.</p></noscript>
 <div id="grid"></div><ul id="dir" hidden></ul><button id="more" hidden>Meer laden</button><button id="op" hidden>Naar boven</button></main>
-<footer><div class="w"><p>De beelden komen live uit Europeana, open datasets van Nederlandse musea (LDmax, Netwerk Digitaal Erfgoed), de Inventaris Onroerend Erfgoed, het Wereldmuseum (via Colonial Collections) en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata, de Vlaamse Kunstcollectie met het KMSKA, en het DAMS van de stad Antwerpen). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je in de Museumlijst, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron. Versie 12.</p>
+<footer><div class="w"><p>De beelden komen live uit Europeana, open datasets van Nederlandse musea (LDmax, Netwerk Digitaal Erfgoed), de Inventaris Onroerend Erfgoed, het Wereldmuseum (via Colonial Collections) en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata, de Vlaamse Kunstcollectie met het KMSKA, en het DAMS van de stad Antwerpen). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je in de Museumlijst, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron. Versie 13.</p>
 <details><summary>Eigen Europeana-sleutel</summary><p>Zonder sleutel gebruikt de pagina de gedeelde demosleutel. Een eigen sleutel is gratis aan te vragen bij Europeana en blijft in deze browser.</p><input id="key" aria-label="Europeana-sleutel" autocomplete="off"></details></div></footer>
 <dialog id="kd" aria-labelledby="kh"><div class="kk"><h2 id="kh">In welk museum wil je zoeken?</h2><button id="kx">Sluiten</button></div><input id="kf" type="search" aria-label="Typ de naam van een museum" placeholder="Typ een naam, bijvoorbeeld Wereldmuseum" autocomplete="off"><div id="kl"></div></dialog>
 <dialog id="dlg" aria-label="Details"></dialog>
-<script>window.VERSIE=12</script>
-<script src="index-data.js?v=12"></script>
-<script src="app.js?v=12"></script></body></html>
+<script>window.VERSIE=13</script>
+<script src="index-data.js?v=13"></script>
+<script src="verwant.js?v=13"></script>
+<script src="app.js?v=13"></script></body></html>

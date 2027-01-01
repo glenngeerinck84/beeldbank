@@ -1,5 +1,5 @@
 // Oude pagina uit het geheugen van de browser met deze nieuwe code? Dan één keer vers ophalen.
-if(window.VERSIE!==12&&!/[?&]vers=12/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=12');throw Error('Pagina wordt ververst')}
+if(window.VERSIE!==13&&!/[?&]vers=13/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=13');throw Error('Pagina wordt ververst')}
 'use strict';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -513,18 +513,14 @@ function csv(){
   a.download='bewaarde-beelden.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 
-/* ---------- Verwante woorden en vertalingen (Wikidata) ---------- */
-async function verwant(q){
-  const d=$('ook');d.innerHTML='';const t=q.toLowerCase().trim();
-  if(!/^[\p{L}-]{3,25}$/u.test(t))return;
-  try{
-    const u=new URLSearchParams({format:'json',query:`SELECT ?i ?nl ?en ?fr (GROUP_CONCAT(DISTINCT ?a;separator="|") AS ?al) (SAMPLE(?s) AS ?n) WHERE { { ?i rdfs:label "${t}"@nl } UNION { ?i skos:altLabel "${t}"@nl } ?i wikibase:sitelinks ?s. FILTER(?s>12) FILTER NOT EXISTS{?i wdt:P31 ?k. VALUES ?k{wd:Q5 wd:Q4167410 wd:Q101352 wd:Q202444 wd:Q11424 wd:Q482994}} OPTIONAL{?i rdfs:label ?nl FILTER(LANG(?nl)="nl")} OPTIONAL{?i rdfs:label ?en FILTER(LANG(?en)="en")} OPTIONAL{?i rdfs:label ?fr FILTER(LANG(?fr)="fr")} OPTIONAL{?i skos:altLabel ?a FILTER(LANG(?a)="nl")} } GROUP BY ?i ?nl ?en ?fr ORDER BY DESC(?n) LIMIT 2`});
-    const r=(await getJSON('https://query.wikidata.org/sparql?'+u,{signal:AbortSignal.timeout(8000)})).results.bindings;
-    if(plat(state0.q)!==plat(q))return;
-    const l=new Map();for(const b of r)for(const w of[b.nl?.value,b.en?.value,b.fr?.value,...(b.al?.value||'').split('|').slice(0,4)]){const k=w?.toLowerCase().trim();if(k&&/^[\p{L} -]{3,24}$/u.test(k)&&!vormen0(t).includes(plat(k))&&!l.has(plat(k)))l.set(plat(k),k)}
-    for(const e of extra)if(!l.has(plat(e)))l.set(plat(e),e);
-    ookLijst=[...l.values()].slice(0,9);toonOok();
-  }catch{ookLijst=[...extra];toonOok()}
+/* ---------- Verwante woorden en vertalingen (verwant.js, uit Wikidata) ---------- */
+const ENKEL={schepen:'schip',huizen:'huis',steden:'stad',kinderen:'kind',glazen:'glas',vaten:'vat',eieren:'ei',wegen:'weg',paarden:'paard'};
+function verwant(q){
+  const V=window.VERWANT||{},t=ENKEL[plat(q)]||plat(q);let l=V[t];
+  // Bij voorkeur het enkelvoud: katten volgt kat
+  if(t&&!t.includes(' ')){const k=[t,...vormen0(t)].filter(v=>V[v]).sort((a,b)=>a.length-b.length)[0];if(k)l=V[k]}
+  const eigen=vormen0(t);l=(l||[]).filter(w=>!eigen.includes(plat(w)));
+  ookLijst=[...new Set([...l,...extra])].slice(0,9);toonOok();
 }
 const vormen0=t=>{const e=extra;extra=[];const v=vormen(plat(t));extra=e;return v};
 let ookLijst=[];
@@ -610,7 +606,7 @@ $('ook').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=b.d
   if(w)extra=extra.includes(w)?extra.filter(x=>x!==w):[...extra,w];else extra=extra.length===ookLijst.length?[]:[...ookLijst];toonOok();search()};
 $('q').oninput=e=>{suggesties();if(e.inputType==='insertReplacementText'||!e.inputType&&$('q').value.length>2)search()};
 $('t3').onclick=()=>tab('fav');telFav();
-$('grid').addEventListener('error',e=>{if(e.target.tagName!=='IMG')return;const k=e.target.closest('.c');if(items[k?.dataset.i]?.ld){if(view==='img')return k.remove()}e.target.hidden=true;if(!gelukt&&++mis>=4)$('blok').hidden=false},true);
+$('grid').addEventListener('error',e=>{if(e.target.tagName!=='IMG')return;const k=e.target.closest('.c');if(items[k?.dataset.i]?.ld){if(view==='img')return k.remove()}const g=document.createElement('i');g.textContent='Foto laadt niet';e.target.replaceWith(g);if(!gelukt&&++mis>=4)$('blok').hidden=false},true);
 $('grid').addEventListener('load',()=>{gelukt=true;$('blok').hidden=true},true);
 $('dlg').onclick=e=>{
   if(e.target===$('dlg')||e.target.id==='cl')return $('dlg').close();const b=e.target.closest('button');if(!b)return;
