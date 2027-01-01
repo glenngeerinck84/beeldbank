@@ -198,6 +198,9 @@ async function search(){
   const id=++run,q=$('q').value.trim();if(!q)return;
   const p={q,reg:$('reg').value,open:$('open').checked},keep=$('mus').value;
   items=[];$('grid').textContent='';$('more').hidden=true;say('Zoeken in alle collecties…');
+  // Alleen een link: de voorwaarden van erfgoeddatabank.be staan niet toe de inhoud elders te tonen.
+  $('edb').hidden=p.reg&&p.reg!=='BE';$('edl').href='https://erfgoeddatabank.be/nl/collectie/?q='+encodeURIComponent(q);
+  $('edl').textContent=`zoek “${q}” in de Erfgoeddatabank`;
   await new Promise(r=>setTimeout(r));
   const alle=lokaal(q,p.reg,p.open),bron=await bronnen(p);if(id!==run)return;
   await Promise.all(bron.map(async b=>{try{b.eerste=schoon(q)?await b.haal(1):{items:[],total:0}}catch{b.fout=true}}));
@@ -264,7 +267,7 @@ function showDir(){
 function tab(v){
   view=v;const d=v==='dir';
   $('t1').setAttribute('aria-pressed',!d);$('t2').setAttribute('aria-pressed',d);
-  $('grid').hidden=$('mus').hidden=$('ol').hidden=$('el').hidden=d;$('dir').hidden=$('naam').hidden=!d;$('more').hidden=true;
+  $('grid').hidden=$('mus').hidden=$('ol').hidden=$('el').hidden=d;$('dir').hidden=$('naam').hidden=!d;if(d)$('edb').hidden=true;$('more').hidden=true;
   if(d)showDir();else if($('q').value.trim())search();else say('Typ een zoekwoord om te beginnen.');
 }
 const go=()=>view==='dir'?showDir():search();
