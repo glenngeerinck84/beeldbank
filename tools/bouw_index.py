@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bouwt ../index-data.js: kunstwerken met foto per museum (Wikidata, CC0).
-Draai eerst bouw_kmska.py en bouw_antwerpen.py met dezelfde cachemap voor KMSKA en de Antwerpse collecties.
+Draai eerst bouw_kmska.py, bouw_antwerpen.py en bouw_ldmax.py met dezelfde cachemap.
 Gebruik: python3 bouw_index.py [cachemap]   Opnieuw starten gaat verder waar het stopte."""
 import hashlib,json,os,sys,time,urllib.parse,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -99,8 +99,17 @@ if os.path.exists(af):
         t=r['titel'] or r['soort'].capitalize() or 'Zonder titel'
         W['dams:'+r['id']]=[[m],t,'',r['maker'],'',r['beeld'],'; '.join(x for x in(r['soort'],r['tekst']) if x)];erbij+=1
     print('Antwerpen:',erbij,'werken erbij,',dubbel,'dubbels overgeslagen')
+lf=os.path.join(CACHE,'ldmax.json')
+if os.path.exists(lf):
+    # Kleinere Nederlandse musea (bouw_ldmax.py). beeld = volgnummer op de fotoserver.
+    t=0
+    for m,(naam,w) in json.load(open(lf,encoding='utf-8')).items():
+        musea.setdefault(m,[naam,'','','NL'])
+        for o,ti,mk,j,i,k in w:
+            W['ld:'+o.replace('https://n2t.net/','')]=[[m],' '.join(ti.split())[:300],'',mk,j,i.split('/')[5],k];t+=1
+    print('LDmax:',t,'werken')
 with open(os.path.join(HIER,'..','index-data.js'),'w',encoding='utf-8') as f:
-    f.write('// Gemaakt door tools/bouw_index.py. Bronnen: Wikidata (CC0), datahub Vlaamse Kunstcollectie en DAMS Stad Antwerpen.\nwindow.MUSEA=')
+    f.write('// Gemaakt door tools/bouw_index.py. Bronnen: Wikidata (CC0), datahub Vlaamse Kunstcollectie DAMS Stad Antwerpen en LDmax.\nwindow.MUSEA=')
     json.dump(musea,f,ensure_ascii=False,separators=(',',':'));f.write(';\nwindow.WERKEN=[\n')
     f.write(',\n'.join(json.dumps([i]+w,ensure_ascii=False,separators=(',',':')) for i,w in W.items()));f.write('\n];\n')
 print('klaar:',len(W),'werken;',sum(bool(w[6]) for w in W.values()),'met onderwerp;',fout,'pakketten onvolledig')

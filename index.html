@@ -49,16 +49,16 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mut);fon
 <nav><button id="t1" aria-pressed="true">Beelden</button><button id="t2" aria-pressed="false">Museumlijst</button></nav></div></header>
 <main class="w">
 <div class="f"><select id="reg" aria-label="Gebied"><option value="">Alle gebieden</option><option value="BE">Vlaanderen</option><option value="BR">Brussel</option><option value="NL">Nederland</option></select>
-<input id="naam" hidden aria-label="Filter op naam of plaats" placeholder="Filter op naam of plaats" autocomplete="off"><label id="el"><input type="checkbox" id="erf" checked>Ook gebouwen en monumenten</label><label id="ol"><input type="checkbox" id="open">Alleen vrij te hergebruiken</label></div>
+<input id="naam" hidden aria-label="Filter op naam of plaats" placeholder="Filter op naam of plaats" autocomplete="off"><label id="el"><input type="checkbox" id="erf" checked>Ook gebouwen en monumenten</label><label id="al"><input type="checkbox" id="arch" checked>Ook archieven en bibliotheken</label><label id="ol"><input type="checkbox" id="open">Alleen vrij te hergebruiken</label></div>
 <p class="st" id="st" role="status">Typ een zoekwoord om te beginnen.</p>
 <div id="top"></div>
 <p id="edb" class="st" hidden>Meer Vlaams erfgoed, van heemkringen tot kerken: <a id="edl" target="_blank" rel="noopener">zoek dit ook in de Erfgoeddatabank</a></p>
 <p id="blok" class="note" hidden><b>De foto’s worden hier geblokkeerd.</b> Waarschijnlijk bekijk je dit bestand in een voorbeeldweergave of zonder internet. Download het en open het in Chrome, Edge, Firefox of Safari.</p>
 <noscript><p class="note"><b>Zoeken werkt niet in deze weergave.</b> Download het bestand en open het op een computer in Chrome, Edge, Firefox of Safari.</p></noscript>
 <div id="grid"></div><ul id="dir" hidden></ul><button id="more" hidden>Meer laden</button></main>
-<footer><div class="w"><p>De beelden komen live uit Europeana, de Inventaris Onroerend Erfgoed, het Wereldmuseum (via Colonial Collections) en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata, de Vlaamse Kunstcollectie met het KMSKA, en het DAMS van de stad Antwerpen). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je in de Museumlijst, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron. Versie 9.</p>
+<footer><div class="w"><p>De beelden komen live uit Europeana, open datasets van Nederlandse musea (LDmax, Netwerk Digitaal Erfgoed), de Inventaris Onroerend Erfgoed, het Wereldmuseum (via Colonial Collections) en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata, de Vlaamse Kunstcollectie met het KMSKA, en het DAMS van de stad Antwerpen). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je in de Museumlijst, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron. Versie 10.</p>
 <details><summary>Eigen Europeana-sleutel</summary><p>Zonder sleutel gebruikt de pagina de gedeelde demosleutel. Een eigen sleutel is gratis aan te vragen bij Europeana en blijft in deze browser.</p><input id="key" aria-label="Europeana-sleutel" autocomplete="off"></details></div></footer>
 <dialog id="kd" aria-labelledby="kh"><div class="kk"><h2 id="kh">In welk museum wil je zoeken?</h2><button id="kx">Sluiten</button></div><input id="kf" type="search" aria-label="Typ de naam van een museum" placeholder="Typ een naam, bijvoorbeeld Wereldmuseum" autocomplete="off"><div id="kl"></div></dialog>
 <dialog id="dlg" aria-label="Details"></dialog>
-<script src="index-data.js?v=9"></script>
-<script src="app.js?v=9"></script></body></html>
+<script src="index-data.js?v=10"></script>
+<script src="app.js?v=10"></script></body></html>
