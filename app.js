@@ -56,7 +56,8 @@ Museum MAS|Museum aan de Stroom|BE
 Royal Museums of Art and History, Brussels|Koninklijke Musea voor Kunst en Geschiedenis|BR
 Royal Museums of Fine Arts of Belgium|Koninklijke Musea voor Schone Kunsten van België|BR
 Royal Belgian Institute of Natural Sciences|Museum voor Natuurwetenschappen van België|BR
-Center of the Judeo-Moroccan Culture|Centrum voor Joods-Marokkaanse Cultuur|BR`.split('\n').map(r=>{const[eu,naam,land]=r.split('|');return{eu,naam,land}});
+Center of the Judeo-Moroccan Culture|Centrum voor Joods-Marokkaanse Cultuur|BR
+Royal Library of Belgium|KBR (Koninklijke Bibliotheek van België)|BR`.split('\n').map(r=>{const[eu,naam,land]=r.split('|');return{eu,naam,land}});
 const euNaam=new Map(EU.map(m=>[m.eu,m]));
 
 /* ---------- Lokale index (Wikidata): id, musea, titel, titel en, maker, jaar, bestand, onderwerpen ---------- */

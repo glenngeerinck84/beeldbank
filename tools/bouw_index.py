@@ -38,12 +38,15 @@ for r in REG:
             musea[x['m']]=[x['mLabel'],x.get('plaatsLabel',''),x.get('site',''),r]
 musea.setdefault('Q51674344',['Musea Brugge','Brugge','https://www.museabrugge.be','BE'])
 n={x['m']:int(x['n']) for r in REG for x in T[r] if x['m'] in musea}
+# KBR is een bibliotheek en staat dus niet in de museumlijst; het Prentenkabinet telt als KBR.
+KBR,PK='Q383931','Q98214461'
 # Pakketten van hooguit ~1500 werken per vraag; grote musea krijgen een eigen vraag.
 pak,cur,som=[],[],0
 for m in sorted(n,key=lambda k:-n[k]):
     if cur and som+n[m]>1500 or len(cur)>=60:pak.append(cur);cur,som=[],0
     cur.append(m);som+=n[m]
 if cur:pak.append(cur)
+pak.append([KBR,PK]);musea[KBR]=['KBR (Koninklijke Bibliotheek van België)','Brussel','https://www.kbr.be/nl/','BR']
 print(len(musea),'musea,',len(n),'met werken,',sum(n.values()),'werken,',len(pak),'pakketten',flush=True)
 def haal(p):
     v='VALUES ?m {%s} ?i wdt:P195 ?m; wdt:P18 ?g.'%' '.join('wd:'+m for m in p);k=hashlib.md5(v.encode()).hexdigest()[:12]
@@ -58,6 +61,7 @@ with ThreadPoolExecutor(3) as ex:
         mk={x['i']:x.get('maker','') for x in b or[]};d={}
         for x in c or[]:d.setdefault(x['i'],[]).append(x['l'])
         for x in a or[]:
+            if x['m']==PK:x['m']=KBR
             if x['i'] in W:
                 if x['m'] not in W[x['i']][0]:W[x['i']][0].append(x['m'])
                 continue
