@@ -1,5 +1,5 @@
 // Oude pagina uit het geheugen van de browser met deze nieuwe code? Dan één keer vers ophalen.
-if(window.VERSIE!==11&&!/[?&]vers=11/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+'?vers=11');throw Error('Pagina wordt ververst')}
+if(window.VERSIE!==12&&!/[?&]vers=12/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=12');throw Error('Pagina wordt ververst')}
 'use strict';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -129,6 +129,15 @@ function familie(t){
   const m=/^(.{3,})(iek|ische?|isch)$/.exec(t);
   return m?[t,m[1]+'iek',m[1]+'isch',m[1]+'ische'].filter((x,i,a)=>a.indexOf(x)===i):[t];
 }
+// Verwante woorden die de bezoeker aanzet, zoals jester of hofnar bij nar
+let extra=[];
+const extraBij=t=>extra.length&&plat(state0.q)===plat(t)?extra:[];
+const state0={q:''};
+// Patroon voor de SPARQL-bronnen
+function rx(t,los){
+  const x=extraBij(t).map(e=>e.toLowerCase().replace(/[^\p{L}\p{N} -]/gu,'.'));
+  return`${t.length>4?'':'(^|[^a-z])'}(${vormen(t).join('|')})${los&&t.length>5?'':'([^a-z]|$)'}`+(x.length?`|(^|[^a-z])(${x.join('|')})(s|en|x)?([^a-z]|$)`:'');
+}
 function vormen(t){
   const v=new Set([t,t+'s',t+'en',t+'n',t+'je',t+'jes',t+'tje',t+t.at(-1)+'en',t+t.at(-1)+'e']);
   if(/en$/.test(t)&&t.length>4){const k=t.slice(0,-2);v.add(k);if(k.at(-1)===k.at(-2))v.add(k.slice(0,-1))}
@@ -139,13 +148,16 @@ function vormen(t){
 }
 function patroon(t){
   const v=vormen(t);
-  return new RegExp(' (?:'+(t.length>4?'[a-z0-9]*':'')+'(?:'+v.join('|')+')'+(t.length>5?'[a-z]{0,3}':'')+') ');
+  const x=extraBij(t).map(plat);
+  return new RegExp(' (?:'+(t.length>4?'[a-z0-9]*':'')+'(?:'+v.join('|')+')'+(t.length>5?'[a-z]{0,3}':'')+(x.length?'|(?:'+x.join('|')+')(?:s|en|x)?':'')+') ');
 }
-function lokaal(q,reg,open){
+const jaarVan=t=>{t=String(t||'');const j=/(?:^|\D)(1\d{3}|20\d\d)(?!\d)/.exec(t);if(j)return+j[1];const e=/(\d{1,2})[ed]e? eeuw/.exec(t);return e?(e[1]-1)*100+50:/^0?\d{3}(?!\d)/.test(t)?parseInt(t,10):null};
+function lokaal(q,reg,open,van,tot){
   const t=plat(q).split(' ').filter(Boolean).map(patroon);if(!t.length)return[];
   const I=index(),uit=[],g=[3,2,2,1];
   for(let k=0;k<WERKEN.length;k++){
-    const w=WERKEN[k];if(reg&&!w[1].some(m=>MUSEA[m][3]===reg)||open&&w[0].startsWith('dams:')||open&&w[8]!=null&&!/creativecommons\.org\/(publicdomain|licenses\/by(-sa)?\/)/.test(w[8]))continue;
+    const w=WERKEN[k];if(tot){const j=jaarVan(w[5]);if(j==null||j<van||j>tot)continue}
+    if(reg&&!w[1].some(m=>MUSEA[m][3]===reg)||open&&w[0].startsWith('dams:')||open&&w[8]!=null&&!/creativecommons\.org\/(publicdomain|licenses\/by(-sa)?\/)/.test(w[8]))continue;
     let som=0;
     for(const r of t){let s=0;for(let f=0;f<4;f++)if(r.test(I[k][f]))s+=g[f];if(!s){som=0;break}som+=s}
     if(som)uit.push([som,w]);
@@ -171,14 +183,14 @@ function kaart(w){
 /* ---------- Europeana ---------- */
 function euVraag(q){
   const w=q.replace(/[^\p{L}\p{N}' -]/gu,' ').replace(/(^|\s)-+/g,'$1').trim().replace(/\b(AND|OR|NOT)\b/g,x=>x.toLowerCase()).split(/\s+/).filter(Boolean);
-  return w.map(t=>{const f=familie(t.toLowerCase());return f.length>1?'('+f.join(' OR ')+')':t}).join(' ')||'""';
+  return w.map(t=>{const f=[...familie(t.toLowerCase()),...extraBij(t).map(e=>/^[\p{L}\p{N}]+$/u.test(e)?e:'"'+e.replace(/"/g,'')+'"')];return f.length>1?'('+f.join(' OR ')+')':t}).join(' ')||'""';
 }
 async function europeana(p,mus,start,facet){
   const uit={items:[],total:0,per:new Map()};
   if(!mus.length)return uit;
   const u=new URLSearchParams({wskey:store.get('key')||'api2demo',query:euVraag(p.q),thumbnail:'true',rows:'48',start:String(start),profile:facet?'rich facets':'rich'});
   if(facet){u.set('facet','DATA_PROVIDER');u.set('f.DATA_PROVIDER.facet.limit','3000')}
-  u.append('qf','TYPE:IMAGE');if(p.open)u.set('reusability','open');
+  u.append('qf','TYPE:IMAGE');if(p.tot)u.append('qf',`YEAR:[${p.van||1} TO ${p.tot}]`);if(p.open)u.set('reusability','open');
   u.append('qf','DATA_PROVIDER:('+mus.map(m=>'"'+m.eu+'"').join(' OR ')+')');
   const j=await getJSON('https://api.europeana.eu/record/v2/search.json?'+u,{signal:AbortSignal.timeout(20000)});
   uit.total=j.totalResults||0;
@@ -197,7 +209,12 @@ async function erfgoed(p,start){
   const u=new URLSearchParams({tekst:schoon(p.q),per_pagina:PER,pagina:(start-1)/PER+1});
   const r=await fetch('https://inventaris.onroerenderfgoed.be/erfgoedobjecten?'+u,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});
   if(!r.ok)throw Error('HTTP '+r.status);
-  const l=await r.json(),total=+(r.headers.get('Content-Range')||'').split('/')[1]||l.length;
+  let l=await r.json(),total=+(r.headers.get('Content-Range')||'').split('/')[1]||l.length;
+  // De inventaris zoekt erg ruim (nar geeft ook naar, heks ook hek). Raakt minder dan de helft het woord, dan tonen we alleen de echte treffers.
+  if(start===1){
+    const t=plat(p.q).split(' ').filter(Boolean).map(patroon),raak=l.filter(o=>{const x=' '+plat([o.naam,o.korte_beschrijving,o.locatie_samenvatting].join(' '))+' ';return t.every(r=>r.test(x))});
+    if(raak.length<l.length/2){l=raak;total=raak.length;p.erfKort=true}
+  }else if(p.erfKort)l=[];
   return{total,items:l.map(o=>{
     const id=/\/afbeeldingen\/(\d+)$/.exec(o.primaire_foto||'')?.[1],b='https://beeldbank.onroerenderfgoed.be/images/'+id;
     return{titel:o.naam||'Zonder titel',plaats:o.locatie_samenvatting||o.gemeente_samenvatting||'',uitleg:o.korte_beschrijving||'',museum:ERF,
@@ -220,7 +237,7 @@ async function sparql(q){
 const WMAX=5000;
 async function wereldIds(q){
   const w=q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0,5);if(!w.length)return[];
-  const f=v=>w.map(t=>`FILTER(REGEX(STR(${v}),"${t.length>4?'':'(^|[^a-z])'}(${vormen(t).join('|')})([^a-z]|$)","i"))`).join(' ');
+  const f=v=>w.map(t=>`FILTER(REGEX(STR(${v}),"${rx(t)}","i"))`).join(' ');
   const foto=b=>`SELECT DISTINCT ?s WHERE { { SELECT DISTINCT ?s WHERE { ${b} } } GRAPH <${G}images-objects> { ?s crm:P65_shows_visual_item ?v } } LIMIT ${WMAX}`;
   const [titel,begrip]=await Promise.all([
     sparql(foto(`?s dct:title ?t. ${f('?t')}`)),
@@ -236,7 +253,7 @@ async function wereldIds(q){
 }
 let wmLaatst={};
 async function wereldVol(p,start){
-  if(wmLaatst.q!==p.q)wmLaatst={q:p.q,ids:await wereldIds(p.q)};
+  if(wmLaatst.q!==p.q+extra)wmLaatst={q:p.q+extra,ids:await wereldIds(p.q)};
   const ids=wmLaatst.ids,deel=ids.slice(start-1,start-1+PER);if(!deel.length)return{items:[],total:ids.length};
   const r=await sparql(`SELECT ?s (SAMPLE(?t) AS ?titel) (SAMPLE(?u) AS ?foto) (SAMPLE(?l) AS ?recht) (GROUP_CONCAT(DISTINCT ?k;separator=", ") AS ?onderwerp) (GROUP_CONCAT(DISTINCT ?pl;separator=", ") AS ?plaats) (SAMPLE(?j) AS ?jaar) WHERE { VALUES ?s { ${deel.map(i=>`<${i}>`).join(' ')} } ?s crm:P65_shows_visual_item/la:digitally_shown_by ?d. ?d la:access_point ?u. OPTIONAL{?d crm:P104_is_subject_to/crm:P2_has_type ?l} OPTIONAL{?s dct:title ?t} OPTIONAL{?s crm:P2_has_type/skos:prefLabel ?k} OPTIONAL{?s crm:P108i_was_produced_by ?m. OPTIONAL{?m crm:P7_took_place_at/skos:prefLabel ?pl} OPTIONAL{?m rdfs:label ?j}} } GROUP BY ?s`);
   const op=new Map(r.map(x=>[x.s,x]));
@@ -274,12 +291,12 @@ const ldUit=Promise.all([['Q1820897',7640,31381],['Q2204530',258572,190651]].map
   const i=new Image();i.onload=()=>r(true);i.onerror=()=>r(false);setTimeout(()=>r(false),6000);i.src=`https://ndeiiif.adlibhosting.com/iiif/3/${id}.${n}/full/!250,250/0/default.jpg`})))).some(Boolean)?'':id));
 async function ldZoek(p){
   const w=p.q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0,5),per=new Map(),lijst=[];if(!w.length)return{per,lijst};
-  const F=w.map(t=>`FILTER(REGEX(STR(?t),"${t.length>4?'':'(^|[^a-z])'}(${vormen(t).join('|')})${t.length>5?'':'([^a-z]|$)'}","i"))`).join(' ');
-  const v=`SELECT ?o (SAMPLE(?n) AS ?titel) (SAMPLE(?f) AS ?foto) WHERE { { ?o s:name ?t. ${F} ?o s:associatedMedia ?m } UNION { ?o s:description ?t. ${F} ?o s:associatedMedia ?m } UNION { { SELECT DISTINCT ?c WHERE { ?c s:name ?t. ${F} ?c a ?k. FILTER(?k IN (s:DefinedTerm,s:Person,s:Organization,s:Place)) } } ?o s:about|s:artform|s:creator ?c; s:associatedMedia ?m } ?m s:thumbnailUrl ?f. ?o s:name ?n } GROUP BY ?o LIMIT 2000`;
+  const F=w.map(t=>`FILTER(REGEX(STR(?t),"${rx(t,true)}","i"))`).join(' ');
+  const v=`SELECT ?o (SAMPLE(?n) AS ?titel) (SAMPLE(?f) AS ?foto) WHERE { { ?o s:name ?t. ${F} ?o s:associatedMedia ?m } UNION { ?o s:description ?t. ${F} ?o s:associatedMedia ?m } UNION { { SELECT DISTINCT ?c WHERE { ?c s:name ?t. ${F} ?c a ?k. FILTER(?k IN (s:DefinedTerm,s:Person,s:Organization,s:Place)) } } ?o s:about|s:artform|s:creator ?c; s:associatedMedia ?m } ?m s:thumbnailUrl ?f. ?o s:name ?n${p.tot?`. ?o s:dateCreated ?d. FILTER(REGEX(STR(?d),"^[0-9]{4}") && SUBSTR(STR(?d),1,4)>="${String(p.van).padStart(4,0)}" && SUBSTR(STR(?d),1,4)<="${p.tot}")`:''} } GROUP BY ?o LIMIT 2000`;
   const uit=await ldUit,rij=LD.filter(m=>!uit.includes(m.id)).sort((a,b)=>(b.naam===keuze)-(a.naam===keuze)),n=rij.length;let fout=0,open=n,start=false;
   // Na 2,5 seconde tonen we wat er is; tragere musea komen er achteraf bij.
   const bij=(naam,l)=>{per.set(naam,l.length);lijst.push(...l)},vroeg=[];
-  const werk=async()=>{for(let m;!p.stop.signal.aborted&&(m=rij.shift());){let l=[];try{l=(await ldVraag(m.id,v,45000,p.stop.signal)).map(x=>({...x,m}))}catch{fout++}open--;
+  const werk=async()=>{for(let m;!p.stop.signal.aborted&&(m=rij.shift());){let l=[];try{l=(await ldVraag(m.id,v,25000,p.stop.signal)).map(x=>({...x,m}))}catch{fout++}open--;
     if(!start)l.length&&vroeg.push(l);else if(l.length){bij(m.naam,l);ldLaat(p,m.naam,l.length)}
     if(start&&!open)ldLaat(p)}};
   const alles=Promise.all(Array.from({length:5},werk));
@@ -319,9 +336,9 @@ function bronnen(p){
   })());
   eu('Europeana',m=>!m.arch);
   if($('arch').checked)eu('Europeana (archieven)',m=>m.arch);
-  if($('erf').checked&&!p.open&&(!p.reg||p.reg==='BE'))l.push({naam:ERF,musea:[ERF],max:1e5,haal:st=>erfgoed(p,st)});
-  if(nl)l.push(wmOk.then(vol=>vol?{naam:WM,musea:[WM],max:WMAX*3,haal:st=>wereldVol(p,st)}:{naam:'Wikimedia Commons',musea:[WM],max:9950,haal:st=>wereld(p,st)}),
-    {naam:'LDmax',musea:LD.map(m=>m.naam),max:1e5,haal:(st,n)=>ldmax(p,st,n)});
+  if($('erf').checked&&!p.tot&&!p.open&&(!p.reg||p.reg==='BE'))l.push({naam:ERF,musea:[ERF],max:1e5,haal:st=>erfgoed(p,st)});
+  if(nl&&!p.tot)l.push(wmOk.then(vol=>vol?{naam:WM,musea:[WM],max:WMAX*3,haal:st=>wereldVol(p,st)}:{naam:'Wikimedia Commons',musea:[WM],max:9950,haal:st=>wereld(p,st)}));
+  if(nl)l.push({naam:'LDmax',musea:LD.map(m=>m.naam),max:1e5,haal:(st,n)=>ldmax(p,st,n)});
   return l;
 }
 /* ---------- Eén museum kiezen ---------- */
@@ -331,16 +348,18 @@ for(const w of WERKEN)for(const m of w[1])if(!COL.has(MUSEA[m][0]))COL.set(MUSEA
 const AFK={'Koninklijk Museum voor Schone Kunsten Antwerpen':'kmska','Museum voor Schone Kunsten Gent':'msk','Museum aan de Stroom':'mas','Rijksmuseum van Oudheden':'rmo','Koninklijke Musea voor Kunst en Geschiedenis':'kmkg','Koninklijke Musea voor Schone Kunsten van België':'kmskb','Wereldmuseum':'tropenmuseum volkenkunde afrika','Inventaris Onroerend Erfgoed':'gebouwen monumenten'};
 const BEKEND=['Wereldmuseum','Rijksmuseum Amsterdam','Koninklijk Museum voor Schone Kunsten Antwerpen','KBR (Koninklijke Bibliotheek van België)','Museum Plantin-Moretus','MoMu - ModeMuseum Antwerpen','Museum voor Schone Kunsten Gent','Groeningemuseum','Mauritshuis','Museum Boijmans Van Beuningen',ERF].filter(n=>COL.has(n));
 const GEBIED={BE:'Vlaanderen',BR:'Brussel',NL:'Nederland'};
+function toonKeuze(n){keuze=n;$('kb').textContent=n||'Alle musea';$('kw').hidden=!n;$('q').placeholder=n?'Zoek in '+n:'Bijvoorbeeld kat, molen of stilleven'}
 function zetKeuze(n){
-  keuze=n;$('kb').textContent=n||'Alle musea';$('kw').hidden=!n;$('q').placeholder=n?'Zoek in '+n:'Bijvoorbeeld kat, molen of stilleven';
+  toonKeuze(n);
   let opnieuw=false;
   if(n&&$('reg').value&&$('reg').value!==COL.get(n)){$('reg').value='';opnieuw=true}
+  if((n===ERF||n===WM)&&$('tijd').value){$('tijd').value='';opnieuw=true}
   if(n===ERF&&(!$('erf').checked||$('open').checked)){$('erf').checked=true;$('open').checked=false;opnieuw=true}
   if(!$('arch').checked&&EU.some(m=>m.arch&&m.naam===n)){$('arch').checked=true;opnieuw=true}
   if(view!=='img')tab('img',true);
   const q=$('q').value.trim();
-  if(!q){run++;state=null;items=[];$('grid').textContent=$('top').textContent='';$('more').hidden=$('edb').hidden=true;
-    say(n?`Typ een zoekwoord om in ${n} te zoeken.`:'Typ een zoekwoord om te beginnen.');$('q').focus()}
+  adres();
+  if(!q){thuis();$('q').focus()}
   else if(!opnieuw&&state&&state.id===run&&state.p.q===q)kies();else search();
 }
 function kiesLijst(){
@@ -376,16 +395,18 @@ function snel(s){
   const l=[...s.per].sort((a,b)=>b[1]-a[1]);
   $('top').innerHTML=(b?`<button data-q="${esc(b)}"><b>Bedoelde je “${esc(b)}”?</b></button>`:'')+(s.n?`<button data-n="">Zoek “${esc(s.p.q)}” in alle musea</button>`:l.length<2?'':'<span>Toon alleen</span>'+l.slice(0,5).map(([n,c])=>`<button data-n="${esc(n)}">${esc(n)} <small>${c.toLocaleString('nl')}</small></button>`).join('')+(l.length>5?'<button data-meer>Ander museum kiezen</button>':''));
 }
-let vorige=null;
+let vorige=null,wensExtra=[];
 async function search(){
-  const id=++run,q=$('q').value.trim();if(!q)return;
-  vorige?.abort();const p={q,reg:$('reg').value,open:$('open').checked,stop:vorige=new AbortController()};
+  const id=++run,q=$('q').value.trim();if(!q)return thuis();
+  if(plat(q)!==plat(state0.q)){state0.q=q;extra=wensExtra;verwant(q)}wensExtra=[];
+  if(view!=='img')tab('img',true);adres();
+  vorige?.abort();const p={q,reg:$('reg').value,open:$('open').checked,van:+$('tijd').value.split('-')[0]||0,tot:+$('tijd').value.split('-')[1]||0,stop:vorige=new AbortController()};
   items=[];$('grid').textContent=$('top').textContent='';$('more').hidden=true;say('Zoeken in alle collecties…');
   // Alleen een link: de voorwaarden van erfgoeddatabank.be staan niet toe de inhoud elders te tonen.
   $('edb').hidden=p.reg&&p.reg!=='BE';$('edl').href='https://erfgoeddatabank.be/nl/collectie/?q='+encodeURIComponent(q);
   $('edl').textContent=`zoek “${q}” in de Erfgoeddatabank`;
   await new Promise(r=>setTimeout(r));
-  const alle=lokaal(q,p.reg,p.open),per=new Map(),s={id,p,alle,bron:[],per,bezig:0};
+  const alle=lokaal(q,p.reg,p.open,p.van,p.tot),per=new Map(),s={id,p,alle,bron:[],per,bezig:0};
   const tel=(n,c)=>c&&per.set(n,(per.get(n)||0)+c);
   for(const w of alle)for(const n of new Set(w[1].filter(m=>!p.reg||MUSEA[m][3]===p.reg).map(m=>MUSEA[m][0])))tel(n,1);
   let getoond=false;
@@ -419,22 +440,28 @@ async function kies(){
 }
 async function page(alleen){
   const s=state;if(!s)return;const beurt=s.beurt,oud=()=>s!==state||beurt!==s.beurt||s.id!==run;
-  $('more').disabled=true;
+  $('more').disabled=true;if(s.laadBeurt!==beurt){s.laadBeurt=beurt;s.laad=0}s.laad++;
   const la=alleen?[]:s.lok.slice(s.li,s.li+=PER).map(kaart);
   const rijen=await Promise.all((alleen||s.bron).map(async b=>{
-    if(b.klaar)return[];
+    if(b.klaar||b.druk===beurt)return[];
+    b.druk=beurt;
     try{
       const r=b.wacht||await b.haal(b.start,s.n);if(oud())return[];
       b.wacht=null;if(r.total!=null)b.total=r.total;b.start+=b.naam==='LDmax'?r.items.length:PER;b.klaar=!r.items.length||b.start>Math.min(b.total,b.max);
       return r.items;
     }catch{if(!oud())b.fout=b.klaar=true;return[]}
+    finally{if(!oud())b.druk=null}
   }));
   if(oud())return;
+  s.laad--;
   const mix=[];for(let i=0;i<PER;i++)for(const r of[la,...rijen])if(r[i]?.img)mix.push(r[i]);
   add(mix);
-  $('more').disabled=false;$('more').hidden=(s.bron.every(b=>b.klaar)&&s.li>=s.lok.length)||view!=='img';
+  $('more').disabled=s.laad>0;$('more').hidden=(s.bron.every(b=>b.klaar)&&s.li>=s.lok.length)||view!=='img';
   meld(s);
+  if(mix.length)setTimeout(vanzelf,300);
 }
+// Vanzelf verder laden bij het scrollen
+function vanzelf(){if(view==='img'&&state&&scrollY>200&&!$('more').hidden&&!$('more').disabled&&items.length<1500&&$('more').getBoundingClientRect().top<innerHeight+500)page()}
 function meld(s){
   const n=s.lok.length+s.bron.reduce((t,b)=>t+b.total,0),f=s.bron.filter(b=>b.fout&&(!s.n||b.musea.includes(s.n))).map(b=>b.naam==='LDmax'?'enkele grote Nederlandse musea':b.naam),w=f.length?` Nu niet bereikbaar: ${f.join(', ')}.`:s.bezig||s.p.ldR?.open&&(!s.n||LD.some(m=>m.naam===s.n))?' Er wordt nog verder gezocht…':'';
   const q=s.p.q;
@@ -444,16 +471,105 @@ function meld(s){
 }
 function add(n){
   const o=items.length;items.push(...n);
-  $('grid').insertAdjacentHTML('beforeend',n.map((x,i)=>`<button class="c" data-i="${o+i}"><img loading="lazy" src="${esc(x.img)}" alt=""><b>${esc(x.titel)}</b><span>${esc(x.plaats||x.museum)}</span></button>`).join(''));
+  $('grid').insertAdjacentHTML('beforeend',n.map((x,i)=>`<div class="c" data-i="${o+i}"><button class="k"><img loading="lazy" decoding="async" src="${esc(x.img)}" alt=""><b>${esc(x.titel)}</b><span>${esc([x.maker,x.plaats||x.museum].filter(Boolean).join(' · '))}</span></button><button class="h" aria-pressed="${isFav(x)}" aria-label="Bewaren" title="Bewaren">${HART}</button></div>`).join(''));
 }
 function say(t,e){$('st').textContent=t;$('st').className='st'+(e?' err':'')}
 
+const groot=x=>/wikimedia/.test(x.groot||'')?x.groot.replace(/\?width=.*/,''):(x.groot||x.img).replace(/\/full\/(960,|!960,960)\//,'/full/max/');
+const naamOm=m=>m.replace(/\(.*?\)|\[.*?\]/g,'').replace(/^([^,]+), ([^,]+)$/,'$2 $1').split(/,|;/)[0].trim();
 function detail(x){
-  const row=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'';
-  $('dlg').innerHTML=`<div class="d"><img src="${esc(x.groot||x.img)}" alt="${esc(x.titel)}"><div><h2>${esc(x.titel)}</h2><dl>${row('Maker',esc(x.maker))}${row('Jaar',esc(x.jaar))}${row('Plaats',esc(x.plaats))}${row('Herkomst',esc(x.herkomst))}${row('Beschrijving',esc(x.uitleg))}${row('Onderwerp',esc(x.onderwerp))}${row(x.bron===ERF?'Collectie':'Museum',esc(x.museum))}${row('Bron',x.bron)}${row('Licentie',x.recht?`<a target="_blank" rel="noopener" href="${esc(x.recht)}">${esc(x.rechtNaam||x.recht.replace(/^https?:\/\//,''))}</a>`:esc(x.rechtNaam||'Onbekend'))}</dl><p><a target="_blank" rel="noopener" href="${esc(x.link)}">Bekijk bij de bron</a></p><button id="cl">Sluiten</button></div></div>`;
-  const im=$('dlg').querySelector('img');im.onerror=()=>{im.onerror=null;im.src=x.img};
-  $('cl').onclick=()=>$('dlg').close();if(!$('dlg').open)$('dlg').showModal();
-  if(x.meer){const f=x.meer,im0=$('dlg').firstElementChild;x.meer=null;f().then(r=>{Object.assign(x,r,{titel:x.titel});if($('dlg').open&&$('dlg').firstElementChild===im0)detail(x)}).catch(()=>{x.meer=f})}
+  const i=items.indexOf(x),row=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'',zoek=(q,t)=>`<button class="z" data-zoek="${esc(q)}">${esc(t)}</button>`;
+  const ond=[...new Set(String(x.onderwerp||'').split(/[,;] /).map(t=>t.trim()).filter(t=>t.length>2&&t.length<32))].slice(0,10);
+  $('dlg').innerHTML=`<div class="d"><div class="foto"><a href="${esc(groot(x))}" target="_blank" rel="noopener" title="Open de grootste foto"><img src="${esc(x.groot||x.img)}" alt="${esc(x.titel)}"></a>${i>0?'<button class="pijl l" data-stap="-1" aria-label="Vorige">‹</button>':''}${i>=0&&i<items.length-1?'<button class="pijl r" data-stap="1" aria-label="Volgende">›</button>':''}</div>
+  <div><button id="cl">Sluiten</button><h2>${esc(x.titel)}</h2><dl>${row('Maker',x.maker?zoek(naamOm(x.maker),x.maker):'')}${row('Jaar',esc(x.jaar))}${row('Plaats',esc(x.plaats))}${row('Herkomst',esc(x.herkomst))}${row('Beschrijving',esc(x.uitleg))}${row('Onderwerp',ond.length?ond.map(t=>zoek(t,t)).join(''):esc(x.onderwerp))}${row(x.bron===ERF?'Collectie':'Museum',esc(x.museum))}${row('Bron',x.bron)}${row('Licentie',x.recht?`<a target="_blank" rel="noopener" href="${esc(x.recht)}">${esc(x.rechtNaam||licentie(x.recht))}</a>`:esc(x.rechtNaam||'Onbekend'))}</dl>
+  <div class="doen"><button data-fav aria-pressed="${isFav(x)}">${isFav(x)?'Bewaard':'Bewaren'}</button><button data-kopie>Kopieer bronvermelding</button><a target="_blank" rel="noopener" href="${esc(groot(x))}">Grote foto</a><a target="_blank" rel="noopener" href="${esc(x.link)}">Bekijk bij de bron</a></div></div></div>`;
+  open0=x;const im=$('dlg').querySelector('img');im.onerror=()=>{im.onerror=null;im.src=x.img};
+  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
+  if(x.meer){const f=x.meer;x.meer=null;f().then(r=>{Object.assign(x,r,{titel:x.titel});if($('dlg').open&&open0===x)detail(x)}).catch(()=>{x.meer=f})}
+  if(i>=0&&i>items.length-6&&!$('more').hidden&&!$('more').disabled&&view==='img')page();
+}
+let open0=null;
+function licentie(u){const m=/licenses\/([a-z-]+)\/([\d.]+)/.exec(u);return m?`CC ${m[1].toUpperCase()} ${m[2]}`:/publicdomain\/(mark|zero)/.test(u)?'Publiek domein':/InC/.test(u)?'Auteursrechtelijk beschermd':u.replace(/^https?:\/\//,'')}
+function stap(n){let i=items.indexOf(open0)+n;while(items[i]&&!items[i].img)i+=n;if(items[i])detail(items[i])}
+
+/* ---------- Bewaren ---------- */
+const HART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.5c0 6.1-8.5 11.2-8.5 11.2Z"/></svg>';
+let fav=store.get('fav')||[],favSet=new Set(fav.map(x=>x.img));
+const isFav=x=>favSet.has(x.img);
+function wisselFav(x){
+  if(isFav(x))fav=fav.filter(y=>y.img!==x.img);else{const{meer,...y}=x;fav=[y,...fav]}
+  store.set('fav',fav);favSet=new Set(fav.map(y=>y.img));telFav();
+  for(const c of $('grid').children)if(items[c.dataset.i]?.img===x.img)c.querySelector('.h').setAttribute('aria-pressed',isFav(x));
+}
+const telFav=()=>$('t3').textContent='Bewaard'+(fav.length?` (${fav.length})`:'');
+function showFav(){
+  items=[];$('grid').textContent='';add(fav);
+  say(fav.length?`${fav.length} ${fav.length===1?'beeld':'beelden'} bewaard in deze browser.`:'Nog niets bewaard. Tik op het hartje bij een beeld om het hier te bewaren.');
+  $('top').innerHTML=fav.length?'<button data-csv>Download als lijst (Excel)</button><button data-leeg>Alles wissen</button>':'';
+}
+function csv(){
+  const v=['titel','maker','jaar','museum','link','groot','recht'],q=t=>'"'+String(t||'').replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+['Titel;Maker;Jaar;Museum;Link;Foto;Licentie',...fav.map(x=>v.map(k=>q(x[k])).join(';'))].join('\r\n')],{type:'text/csv'}));
+  a.download='bewaarde-beelden.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+/* ---------- Verwante woorden en vertalingen (Wikidata) ---------- */
+async function verwant(q){
+  const d=$('ook');d.innerHTML='';const t=q.toLowerCase().trim();
+  if(!/^[\p{L}-]{3,25}$/u.test(t))return;
+  try{
+    const u=new URLSearchParams({format:'json',query:`SELECT ?i ?nl ?en ?fr (GROUP_CONCAT(DISTINCT ?a;separator="|") AS ?al) (SAMPLE(?s) AS ?n) WHERE { { ?i rdfs:label "${t}"@nl } UNION { ?i skos:altLabel "${t}"@nl } ?i wikibase:sitelinks ?s. FILTER(?s>12) FILTER NOT EXISTS{?i wdt:P31 ?k. VALUES ?k{wd:Q5 wd:Q4167410 wd:Q101352 wd:Q202444 wd:Q11424 wd:Q482994}} OPTIONAL{?i rdfs:label ?nl FILTER(LANG(?nl)="nl")} OPTIONAL{?i rdfs:label ?en FILTER(LANG(?en)="en")} OPTIONAL{?i rdfs:label ?fr FILTER(LANG(?fr)="fr")} OPTIONAL{?i skos:altLabel ?a FILTER(LANG(?a)="nl")} } GROUP BY ?i ?nl ?en ?fr ORDER BY DESC(?n) LIMIT 2`});
+    const r=(await getJSON('https://query.wikidata.org/sparql?'+u,{signal:AbortSignal.timeout(8000)})).results.bindings;
+    if(plat(state0.q)!==plat(q))return;
+    const l=new Map();for(const b of r)for(const w of[b.nl?.value,b.en?.value,b.fr?.value,...(b.al?.value||'').split('|').slice(0,4)]){const k=w?.toLowerCase().trim();if(k&&/^[\p{L} -]{3,24}$/u.test(k)&&!vormen0(t).includes(plat(k))&&!l.has(plat(k)))l.set(plat(k),k)}
+    for(const e of extra)if(!l.has(plat(e)))l.set(plat(e),e);
+    ookLijst=[...l.values()].slice(0,9);toonOok();
+  }catch{ookLijst=[...extra];toonOok()}
+}
+const vormen0=t=>{const e=extra;extra=[];const v=vormen(plat(t));extra=e;return v};
+let ookLijst=[];
+function toonOok(){$('ook').innerHTML=ookLijst.length?'<span>Zoek ook op</span>'+ookLijst.map(w=>`<button data-w="${esc(w)}" aria-pressed="${extra.includes(w)}">${esc(w)}</button>`).join('')+(ookLijst.length>1?`<button data-alle>${extra.length===ookLijst.length?'Geen':'Alle'}</button>`:''):''}
+
+/* ---------- Startscherm ---------- */
+const IDEE=['kat','molen','masker','speelkaart','heks','stilleven','schip','kant','affiche','draak','bruiloft','circus'];
+function thuis(){
+  run++;vorige?.abort();state=null;state0.q='';extra=[];ookLijst=[];toonOok();if(view!=='img')tab('img',true);adres();
+  items=[];$('grid').textContent='';$('more').hidden=$('edb').hidden=true;
+  const l=WERKEN,uit=new Map();for(let k=0;k<4000&&uit.size<24;k++){const w=l[Math.random()*l.length|0];if(!/^(ld|dams):/.test(w[0])&&w[4]&&!/^Zonder titel/.test(w[2])&&(!keuze||w[1].some(m=>MUSEA[m][0]===keuze)))uit.set(w[0],w)}
+  add([...uit.values()].map(kaart));
+  say(keuze?`Typ een zoekwoord om in ${keuze} te zoeken.`:'Typ een zoekwoord, of begin met een idee.');
+  $('top').innerHTML=IDEE.map(w=>`<button data-q="${w}">${w}</button>`).join('')+'<button data-verras><b>Verras me</b></button>';
+}
+
+/* ---------- Adres: elke zoekopdracht heeft een eigen link ---------- */
+let uitAdres=false;
+function adres(){
+  if(uitAdres||!/^http/.test(location.protocol))return;
+  const u=new URLSearchParams(),z=(k,v)=>v&&u.set(k,v);
+  z('q',$('q').value.trim());z('in',keuze);z('gebied',$('reg').value);z('periode',$('tijd').value);z('ook',extra.join('|'));
+  if($('open').checked)u.set('vrij',1);if(!$('erf').checked)u.set('gebouwen',0);if(!$('arch').checked)u.set('archieven',0);
+  const n=location.pathname+(u.size||u.toString()?'?'+u:'');if(n!==location.pathname+location.search)history.pushState(null,'',n);
+  document.title=($('q').value.trim()?$('q').value.trim()+' · ':'')+'Beeldbank musea Vlaanderen, Brussel en Nederland';
+}
+function leesAdres(){
+  const u=new URLSearchParams(location.search);uitAdres=true;
+  $('q').value=u.get('q')||'';const n=u.get('in')||'';toonKeuze(COL.has(n)?n:'');
+  for(const[id,k]of[['reg','gebied'],['tijd','periode']]){$(id).value=u.get(k)||'';if($(id).selectedIndex<0)$(id).value=''}
+  $('open').checked=u.get('vrij')==='1';$('erf').checked=u.get('gebouwen')!=='0';$('arch').checked=u.get('archieven')!=='0';
+  state0.q='';wensExtra=(u.get('ook')||'').split('|').filter(w=>/^[\p{L} -]{3,24}$/u.test(w)).slice(0,9);
+  if($('dlg').open)$('dlg').close();
+  if($('q').value.trim())search();else thuis();
+  uitAdres=false;
+}
+
+/* ---------- Suggesties tijdens het typen ---------- */
+let sug=null;
+function suggesties(){
+  const t=plat($('q').value);if(t.length<2)return $('sug').textContent='';
+  if(!sug){const m=new Map();for(const w of WERKEN){for(const o of(w[7]||'').split(/[,;] /))if(o.length>2&&o.length<30)m.set(o,(m.get(o)||0)+1);if(w[4]&&w[4].length<40)m.set(w[4],(m.get(w[4])||0)+1)}
+    sug=[...m].filter(x=>x[1]>2).sort((a,b)=>b[1]-a[1]).map(x=>[plat(x[0]),x[0]])}
+  const l=[],gez=new Set();for(const[k,v]of sug)if((k.startsWith(t)||k.includes(' '+t))&&!gez.has(k)){gez.add(k);l.push(v);if(l.length>7)break}
+  $('sug').innerHTML=l.map(v=>`<option value="${esc(v)}">`).join('');
 }
 
 /* ---------- Museumlijst tonen ---------- */
@@ -464,26 +580,48 @@ function showDir(){
     return`<li><b>${esc(m.naam)}</b><span>${esc(m.plaats)}</span><div>${COL.has(MUSEA[m.id]?.[0]||m.naam)?`<button data-n="${esc(MUSEA[m.id]?.[0]||m.naam)}">Zoek in deze collectie</button>`:''}${m.site?`<a target="_blank" rel="noopener" href="${esc(m.site)}">Website</a>`:''}${h&&q?`<a target="_blank" rel="noopener" href="https://www.google.com/search?udm=2&q=${encodeURIComponent('site:'+h+' '+q)}">Zoek beelden</a>`:''}</div></li>`}).join('');
 }
 function tab(v,stil){
-  view=v;const d=v==='dir';
-  $('t1').setAttribute('aria-pressed',!d);$('t2').setAttribute('aria-pressed',d);
-  $('grid').hidden=$('top').hidden=$('waar').hidden=$('ol').hidden=$('el').hidden=$('al').hidden=d;$('dir').hidden=$('naam').hidden=!d;if(d)$('edb').hidden=true;$('more').hidden=true;
+  view=v;const d=v==='dir',i=v==='img';if(!i){run++;vorige?.abort();state=null}
+  for(const[t,n]of[['t1','img'],['t2','dir'],['t3','fav']])$(t).setAttribute('aria-pressed',n===v);
+  $('grid').hidden=$('top').hidden=d;$('waar').hidden=$('ook').hidden=$('fil').hidden=$('tijd').hidden=!i;$('reg').hidden=v==='fav';$('dir').hidden=$('naam').hidden=!d;$('more').hidden=true;if(!i)$('edb').hidden=true;
   if(stil)return;
-  if(d)showDir();else if($('q').value.trim())search();else say('Typ een zoekwoord om te beginnen.');
+  if(d)showDir();else if(i)search();else showFav();
 }
 const go=()=>view==='dir'?showDir():search();
+const sugWoord=()=>{suggesties0();const l=sug.slice(0,900).filter(x=>!/ /.test(x[0])&&x[0].length>3);return l[Math.random()*l.length|0][1]},suggesties0=()=>{if(!sug){const v=$('q').value;$('q').value='zz';suggesties();$('q').value=v}};
+const nieuw=q=>{$('dlg').close();$('q').value=q;toonKeuze('');wensExtra=[];search();scrollTo(0,0)};
 $('s').onsubmit=e=>e.preventDefault();
 addEventListener('unhandledrejection',e=>{console.error(e.reason)});
 $('zoek').onclick=go;$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('q').blur();go()}};
-$('reg').onchange=()=>{if(keuze&&$('reg').value&&COL.get(keuze)!==$('reg').value){keuze='';$('kb').textContent='Alle musea';$('kw').hidden=true;$('q').placeholder='Bijvoorbeeld kat, molen of stilleven'}go()};$('open').onchange=$('erf').onchange=$('arch').onchange=search;
+$('reg').onchange=()=>{if(keuze&&$('reg').value&&COL.get(keuze)!==$('reg').value)toonKeuze('');go()};$('open').onchange=$('erf').onchange=$('arch').onchange=search;
+$('tijd').onchange=()=>{if($('tijd').value&&(keuze===ERF||keuze===WM))toonKeuze('');search()};
 $('kb').onclick=openKeuze;$('kw').onclick=()=>zetKeuze('');$('kf').oninput=kiesLijst;$('kx').onclick=()=>$('kd').close();
 $('kd').onclick=e=>{if(e.target===$('kd'))return $('kd').close();const b=e.target.closest('#kl button');if(b){$('kd').close();zetKeuze(b.dataset.n)}};
 $('kf').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('kl').querySelector('button')?.click()}};
-$('top').onclick=e=>{const b=e.target.closest('button');if(b?.dataset.q){$('q').value=b.dataset.q;return search()}if(b)b.dataset.meer!=null?openKeuze():zetKeuze(b.dataset.n)};
+$('top').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.csv!=null)return csv();
+  if(b.dataset.leeg!=null){if(confirm('Alle bewaarde beelden wissen?')){fav=[];favSet.clear();store.set('fav',fav);telFav();showFav()}return}
+  if(b.dataset.verras!=null){const w=sugWoord();$('q').value=w;return search()}
+  if(b?.dataset.q){$('q').value=b.dataset.q;return search()}if(b)b.dataset.meer!=null?openKeuze():zetKeuze(b.dataset.n)};
 $('dir').onclick=e=>{const b=e.target.closest('button');if(b)zetKeuze(b.dataset.n)};
 $('naam').oninput=showDir;
-$('more').onclick=page;$('t1').onclick=()=>tab('img');$('t2').onclick=()=>tab('dir');
-$('grid').onclick=e=>{const c=e.target.closest('.c');if(c)detail(items[c.dataset.i])};
-$('grid').addEventListener('error',e=>{if(e.target.tagName!=='IMG')return;const k=e.target.closest('.c');if(items[k?.dataset.i]?.ld)return k.remove();e.target.hidden=true;if(!gelukt&&++mis>=4)$('blok').hidden=false},true);
+$('more').onclick=()=>page();$('t1').onclick=()=>tab('img');$('t2').onclick=()=>tab('dir');
+$('grid').onclick=e=>{const c=e.target.closest('.c');if(!c)return;const x=items[c.dataset.i];if(e.target.closest('.h'))wisselFav(x);else detail(x)};
+$('ook').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=b.dataset.w;
+  if(w)extra=extra.includes(w)?extra.filter(x=>x!==w):[...extra,w];else extra=extra.length===ookLijst.length?[]:[...ookLijst];toonOok();search()};
+$('q').oninput=e=>{suggesties();if(e.inputType==='insertReplacementText'||!e.inputType&&$('q').value.length>2)search()};
+$('t3').onclick=()=>tab('fav');telFav();
+$('grid').addEventListener('error',e=>{if(e.target.tagName!=='IMG')return;const k=e.target.closest('.c');if(items[k?.dataset.i]?.ld){if(view==='img')return k.remove()}e.target.hidden=true;if(!gelukt&&++mis>=4)$('blok').hidden=false},true);
 $('grid').addEventListener('load',()=>{gelukt=true;$('blok').hidden=true},true);
-$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('dlg').onclick=e=>{
+  if(e.target===$('dlg')||e.target.id==='cl')return $('dlg').close();const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.stap)return stap(+b.dataset.stap);if(b.dataset.zoek)return nieuw(b.dataset.zoek);
+  if(b.dataset.fav!=null){wisselFav(open0);b.setAttribute('aria-pressed',isFav(open0));b.textContent=isFav(open0)?'Bewaard':'Bewaren'}
+  if(b.dataset.kopie!=null){const x=open0,t=[x.maker,x.titel,x.jaar,x.museum,x.recht&&!x.rechtNaam?licentie(x.recht):x.rechtNaam,x.link].filter(Boolean).join(', ');navigator.clipboard.writeText(t).then(()=>b.textContent='Gekopieerd',()=>prompt('Kopieer deze tekst:',t))}
+};
+document.onkeydown=e=>{if(!$('dlg').open)return;if(e.key==='ArrowRight')stap(1);if(e.key==='ArrowLeft')stap(-1)};
+{let x0=null,y0;$('dlg').addEventListener('touchstart',e=>{const t=e.touches;x0=t.length===1&&e.target.closest('.foto')?t[0].clientX:null;y0=t[0].clientY},{passive:true});
+ $('dlg').addEventListener('touchend',e=>{if(x0==null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50&&Math.abs(d)>1.5*Math.abs(e.changedTouches[0].clientY-y0))stap(d<0?1:-1)},{passive:true})}
+addEventListener('scroll',()=>{$('op').hidden=scrollY<1200;vanzelf()},{passive:true});$('op').onclick=()=>{scrollTo(0,0);$('q').focus({preventScroll:true})};
+addEventListener('popstate',leesAdres);
 $('key').value=store.get('key')||'';$('key').onchange=e=>store.set('key',e.target.value.trim());
+leesAdres();
