@@ -1,5 +1,5 @@
 // Oude pagina uit het geheugen van de browser met deze nieuwe code? Dan één keer vers ophalen.
-if(window.VERSIE!==17&&!/[?&]vers=17/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=17');throw Error('Pagina wordt ververst')}
+if(window.VERSIE!==18&&!/[?&]vers=18/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=18');throw Error('Pagina wordt ververst')}
 'use strict';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
