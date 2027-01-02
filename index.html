@@ -48,6 +48,15 @@ nav{display:flex;gap:18px}nav button{background:none!important;color:#14130f;pad
 .start .st{font:clamp(24px,2.4vw,32px)/1.2 var(--kop);color:var(--ink);margin:36px 0 16px}
 #uit{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 0 18px}#uit h2{font:clamp(24px,2.4vw,32px)/1.2 var(--kop);margin:0}#uit div{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}#uit button{font-weight:600}#verras{background:var(--geel);color:#14130f}body:not(.start) #uit{display:none}
 
+/* zoeken op foto */
+#fk{background:#fff;color:#14130f;padding:0 14px;display:grid;place-items:center}#fk svg{width:27px}#fk:hover{background:#f0eee8}#fk svg,#fk2 svg{fill:none;stroke:currentColor;stroke-width:1.8}
+#fk2{display:none}.start #fk2{display:flex;align-items:center;gap:9px;background:none;color:#14130f;font-weight:600;text-decoration:underline;text-underline-offset:4px;padding-inline:12px}#fk2 svg{width:25px}#fk2:hover{background:#0001}.start #waar{flex-wrap:wrap}
+#fp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 30px;align-items:center;margin-top:22px}#fi{max-width:min(320px,40vw);max-height:260px;display:block}#fh{font:clamp(24px,2.4vw,32px)/1.2 var(--kop);margin:0}#fp .doen{margin-top:12px}#fp p{margin:16px 0 0}.geel{background:var(--geel);color:#14130f;font-weight:600}.geel:hover{background:#ffd65a}
+.fotom #tijd,.fotom #fil,.fotom #edb{display:none}.fotom #waar{display:flex!important}
+.sleep::after{content:"Laat je foto hier los";position:fixed;inset:0;background:#fbc40ff2;color:#14130f;display:grid;place-items:center;font:44px var(--kop);z-index:9}
+#od{width:min(680px,94vw);padding:24px}#od ol{margin:0;padding-left:24px}#od li{padding:6px 0 12px 6px}#ot{display:block;width:100%;font:inherit;font-size:15px;line-height:1.45;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:12px;margin:10px 0}
+@media(max-width:640px){.start #fk2{padding-inline:0;flex-basis:100%}#fp{grid-template-columns:minmax(0,1fr)}#fi{max-width:100%;max-height:34vh}}
+
 /* resultaten */
 .f{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-top:16px}
 .f select,#naam,#key{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;max-width:100%}
@@ -92,23 +101,26 @@ footer{background:#14130f;color:#cfc8b6;padding:44px 0 56px;font-size:15px}foote
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body class="start">
 <header><div class="w kop"><a id="merk" href="./">Beeldbank</a><h1>De musea van Vlaanderen, Brussel en Nederland in één zoekvak</h1>
-<form id="s" role="search"><input id="q" type="search" aria-label="Zoekwoord" placeholder="Bijvoorbeeld kat, molen of stilleven" list="sug" autocomplete="off" enterkeyhint="search"><datalist id="sug"></datalist><button type="button" id="zoek">Zoek</button></form>
-<div id="waar"><span>Zoek in</span><button type="button" id="kb" aria-haspopup="dialog">Alle musea</button><button type="button" id="kw" hidden>Wis keuze</button></div>
+<form id="s" role="search"><input id="q" type="search" aria-label="Zoekwoord" placeholder="Bijvoorbeeld kat, molen of stilleven" list="sug" autocomplete="off" enterkeyhint="search"><datalist id="sug"></datalist><button type="button" id="fk" aria-label="Zoek met een foto" title="Zoek met een foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h4l1.6-2.5h6.8L17 7.5h4V19H3z"/><circle cx="12" cy="13" r="3.7"/></svg></button><button type="button" id="zoek">Zoek</button></form>
+<div id="waar"><span>Zoek in</span><button type="button" id="kb" aria-haspopup="dialog">Alle musea</button><button type="button" id="kw" hidden>Wis keuze</button><button type="button" id="fk2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h4l1.6-2.5h6.8L17 7.5h4V19H3z"/><circle cx="12" cy="13" r="3.7"/></svg>Zoek met een foto</button><input type="file" id="ff" accept="image/*" hidden></div>
 <nav><button id="t1" aria-pressed="true">Beelden</button><button id="t2" aria-pressed="false">Museumlijst</button><button id="t3" aria-pressed="false">Bewaard</button></nav></div><figure id="held"></figure><div id="bezig"></div></header>
 <main class="w">
 <div class="f"><select id="reg" aria-label="Gebied"><option value="">Alle gebieden</option><option value="BE">Vlaanderen</option><option value="BR">Brussel</option><option value="NL">Nederland</option></select>
 <select id="tijd" aria-label="Periode"><option value="">Alle periodes</option><option value="1-1499">Voor 1500</option><option value="1500-1599">16e eeuw</option><option value="1600-1699">17e eeuw</option><option value="1700-1799">18e eeuw</option><option value="1800-1899">19e eeuw</option><option value="1900-1949">1900 tot 1949</option><option value="1950-2100">Vanaf 1950</option></select>
 <input id="naam" hidden aria-label="Filter op naam of plaats" placeholder="Filter op naam of plaats" autocomplete="off"><details id="fil"><summary>Meer filters</summary><div><label id="el"><input type="checkbox" id="erf" checked>Ook gebouwen en monumenten</label><label id="al"><input type="checkbox" id="arch" checked>Ook archieven en bibliotheken</label><label id="ol"><input type="checkbox" id="open">Alleen vrij te hergebruiken</label></div></details><p id="edb" hidden><a id="edl" target="_blank" rel="noopener">zoek dit ook in de Erfgoeddatabank</a></p></div>
+<section id="fp" hidden><img id="fi" alt=""><div><h2 id="fh">Jouw foto</h2><div class="doen"><button id="fo" class="geel">Diep onderzoek met Claude</button><button id="fn">Andere foto</button><button id="fx">Sluiten</button></div>
+<p>Ook buiten de beeldbank zoeken:</p><div class="doen"><a id="fu" target="_blank" rel="noopener" hidden>Google Lens</a><button id="fd" hidden>Deel foto met een andere app</button><button data-plak="https://images.google.com/">Google</button><button data-plak="https://tineye.com/">TinEye</button><button data-plak="https://www.bing.com/visualsearch">Bing</button></div><p id="fm" class="note" role="status" hidden></p></div></section>
 <p class="st" id="st" role="status">Typ een zoekwoord om te beginnen.</p>
 <div id="ook"></div><div id="top"></div>
 <p id="blok" class="note" hidden><b>De foto’s worden hier geblokkeerd.</b> Waarschijnlijk bekijk je dit bestand in een voorbeeldweergave of zonder internet. Download het en open het in Chrome, Edge, Firefox of Safari.</p>
 <noscript><p class="note"><b>Zoeken werkt niet in deze weergave.</b> Download het bestand en open het op een computer in Chrome, Edge, Firefox of Safari.</p></noscript>
 <div id="uit"><h2>Uit de Vlaamse collecties</h2><div><button id="ander">Toon andere werken</button><button id="verras">Verras me</button></div></div><div id="grid"></div><ul id="dir" hidden></ul><button id="more" hidden>Meer laden</button><button id="op" hidden>Naar boven</button></main>
-<footer><div class="w"><strong>Beeldbank</strong><div><p>De beelden komen live uit Europeana, open datasets van Nederlandse musea (LDmax, Netwerk Digitaal Erfgoed), de Inventaris Onroerend Erfgoed, de Collectie van de Gentenaar (Stad Gent), het Wereldmuseum (via Colonial Collections) en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata, de Vlaamse Kunstcollectie met KMSKA, MSK Gent, Musea Brugge en Mu.ZEE, en het DAMS van de stad Antwerpen). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je in de Museumlijst, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron. Versie 16.</p>
+<footer><div class="w"><strong>Beeldbank</strong><div><p>De beelden komen live uit Europeana, open datasets van Nederlandse musea (LDmax, Netwerk Digitaal Erfgoed), de Inventaris Onroerend Erfgoed, de Collectie van de Gentenaar (Stad Gent), het Wereldmuseum (via Colonial Collections) en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata, de Vlaamse Kunstcollectie met KMSKA, MSK Gent, Musea Brugge en Mu.ZEE, en het DAMS van de stad Antwerpen). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je in de Museumlijst, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron. Bij zoeken op foto wordt je foto in je eigen browser vergeleken en niet verstuurd; herkenning met TinyCLIP (Microsoft) en ONNX Runtime, beide MIT-licentie. Versie 17.</p>
 <details><summary>Eigen Europeana-sleutel</summary><p>Zonder sleutel gebruikt de pagina de gedeelde demosleutel. Een eigen sleutel is gratis aan te vragen bij Europeana en blijft in deze browser.</p><input id="key" aria-label="Europeana-sleutel" autocomplete="off"></details></div></div></footer>
 <dialog id="kd" aria-labelledby="kh"><div class="kk"><h2 id="kh">In welk museum wil je zoeken?</h2><button id="kx">Sluiten</button></div><input id="kf" type="search" aria-label="Typ de naam van een museum" placeholder="Typ een naam, bijvoorbeeld Wereldmuseum" autocomplete="off"><div id="kl"></div></dialog>
+<dialog id="od" aria-labelledby="oh"><div class="kk"><h2 id="oh">Diep onderzoek met Claude</h2><button id="ox">Sluiten</button></div><ol><li>Kopieer de vraag. Je mag ze eerst aanpassen.<textarea id="ot" rows="9" aria-label="Onderzoeksvraag"></textarea><button id="ok" class="geel">Kopieer de vraag</button></li><li><a href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a></li><li id="o3"></li></ol></dialog>
 <dialog id="dlg" aria-label="Details"></dialog>
-<script>window.VERSIE=16</script>
-<script src="index-data.js?v=16"></script>
-<script src="verwant.js?v=16"></script>
-<script src="app.js?v=16"></script></body></html>
+<script>window.VERSIE=17</script>
+<script src="index-data.js?v=17"></script>
+<script src="verwant.js?v=17"></script>
+<script src="app.js?v=17"></script></body></html>
