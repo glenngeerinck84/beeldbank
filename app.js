@@ -1,5 +1,5 @@
 // Oude pagina uit het geheugen van de browser met deze nieuwe code? Dan één keer vers ophalen.
-if(window.VERSIE!==14&&!/[?&]vers=14/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=14');throw Error('Pagina wordt ververst')}
+if(window.VERSIE!==15&&!/[?&]vers=15/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=15');throw Error('Pagina wordt ververst')}
 'use strict';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -353,7 +353,7 @@ let keuze='';
 const GENT={hva:'Huis van Alijn',stam:'STAM Stadsmuseum Gent',industriemuseum:'Industriemuseum',dmg:'Design Museum Gent',archiefgent:'Archief Gent'};
 const GP='PREFIX c:<http://www.cidoc-crm.org/cidoc-crm/> PREFIX k:<http://www.w3.org/2004/02/skos/core#> PREFIX r:<http://www.w3.org/2000/01/rdf-schema#> PREFIX l:<https://linked.art/ns/terms/> ',
   GF=['hva','stam','industriemuseum','dmg','archiefgent','archief'].map(g=>`FROM <http://stad.gent/ldes/${g}>`).join(' '),GM='https://api.collectie.gent/iiif/presentation/v2/manifest/';
-const gentHaal=(q,stop)=>getJSON('https://stad.gent/sparql?'+new URLSearchParams({query:GP+q,format:'application/sparql-results+json'}),{signal:stop});
+const gentHaal=(q,stop)=>getJSON('https://stad.gent/sparql',{method:'POST',body:new URLSearchParams({query:(GP+q).replace(/\s+/g,' '),format:'application/sparql-results+json'}),signal:stop});
 const gentVraag=async(q,stop)=>(await gentHaal(q,stop).catch(async e=>{if(stop.aborted)throw e;await new Promise(r=>setTimeout(r,1000));return gentHaal(q,stop)})).results.bindings.map(b=>Object.fromEntries(Object.entries(b).map(([k,v])=>[k,v.value])));
 function gentWoord(q){
   return schoon(q).replace(/['-]/g,' ').split(/\s+/).filter(Boolean).map(t=>{
@@ -383,7 +383,7 @@ async function gent(p,start,n){
   const m=new Map();
   if(deel.length)for(const x of await gentVraag(`SELECT ?m (SAMPLE(?t) AS ?titel) (GROUP_CONCAT(DISTINCT ?n;separator="; ") AS ?maker) (SAMPLE(?d) AS ?jaar) ${GF} WHERE { VALUES ?m { ${deel.map(x=>'<'+GM+x.id.replace(/[<>"{}|\\^`\s]/g,encodeURIComponent)+'>').join(' ')} } ?s c:P129i_is_subject_of ?m. OPTIONAL{?s c:P102_has_title ?t} OPTIONAL{?s c:P108i_was_produced_by ?b. OPTIONAL{?b <http://www.cidoc-crm.org/cidoc-crm/P4_has_time-span> ?d} OPTIONAL{?b c:P14_carried_out_by ?a. ?a l:equivalent ?e. ?e r:label ?n}} } GROUP BY ?m`,AbortSignal.timeout(20000)))m.set(x.m.slice(GM.length),x);
   return{total:l.length,per,items:deel.map(({id,g})=>{const x=m.get(id)||{};
-    return{titel:x.titel||'Zonder titel',maker:x.maker||'',jaar:(x.jaar||'').replace(/(\d{4})-\d\d-\d\d/g,'$1').replace(/^(\d+)\/\1$/,'$1').replace(/^(\d+)~/,'ca. $1').replace(/~/g,'').replace(/\/$/,'').replace('/',' - '),museum:g,img:'',man:GM+encodeURI(id),link:'https://data.collectie.gent/entity/'+encodeURI(id),bron:'Collectie van de Gentenaar',
+    return{titel:x.titel||'Zonder titel',maker:x.maker||'',jaar:(x.jaar||'').replace(/(\d{4})-\d\d-\d\d/g,'$1').replace(/^(\d+)\/\1$/,'$1').replace(/^\.\.\/?$/,'').replace(/^(\.\.)?\/(?=\d)/,'voor ').replace(/\/\.\.$/,'').replace(/^(\d+)~/,'ca. $1').replace(/~/g,'').replace(/\/$/,'').replace('/',' - '),museum:g,img:'',man:GM+encodeURI(id),link:'https://data.collectie.gent/entity/'+encodeURI(id),bron:'Collectie van de Gentenaar',
       meer:async()=>{const r=(await gentVraag(`SELECT (SAMPLE(?n) AS ?uitleg) (GROUP_CONCAT(DISTINCT ?l;separator=", ") AS ?onderwerp) ${GF} WHERE { ?s c:P129i_is_subject_of <${GM+id.replace(/[<>"{}|\\^`\s]/g,encodeURIComponent)}>. OPTIONAL{?s c:P3_has_note ?n} OPTIONAL{ { ?s c:P41i_was_classified_by/c:P42_assigned ?o } UNION { ?s c:P62_depicts/c:P2_has_type ?o } UNION { ?s c:P128_carries/c:P129_is_about/c:P2_has_type ?o } ?o k:prefLabel ?l } }`,AbortSignal.timeout(10000)))[0]||{};return r}}})};
 }
 // De foto van een Gents object staat in een apart bestandje (IIIF-manifest), dat we pas ophalen als de kaart in beeld komt.
