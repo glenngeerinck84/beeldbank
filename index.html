@@ -1,77 +1,114 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Doorzoek in één keer de open collecties van honderden musea, archieven en erfgoedinstellingen in Vlaanderen, Brussel en Nederland.">
-<meta property="og:title" content="Beeldbank musea Vlaanderen, Brussel en Nederland"><meta property="og:description" content="Honderden collecties doorzoeken met één zoekwoord."><meta name="theme-color" content="#f4bd19">
+<meta property="og:title" content="Beeldbank musea Vlaanderen, Brussel en Nederland"><meta property="og:description" content="Honderden collecties doorzoeken met één zoekwoord."><meta name="theme-color" content="#fbc40f"><meta property="og:image" content="https://iiif.kmska.be/c/iiif/2/public@31099.tif/full/1200,/0/default.jpg">
 <link rel="icon" href="icoon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icoon.png"><link rel="manifest" href="manifest.webmanifest">
 <title>Beeldbank musea Vlaanderen, Brussel en Nederland</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&family=Young+Serif&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#161512);--ink:light-dark(#171511,#f5f1e6);--mut:light-dark(#625d51,#b3ab99);--line:light-dark(#dcd7ca,#3b382f);--top:#f4bd19;--pan:light-dark(#f5f2e9,#23211c);--acc:light-dark(#a3280f,#ff9b80)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14130f);--ink:light-dark(#14130f,#f6f2e7);--mut:light-dark(#5f5b50,#b5ad9b);--line:light-dark(#dedbd2,#38352c);--geel:#fbc40f;--pan:light-dark(#f0eee8,#25231d);--acc:light-dark(#b0240c,#ff9478);--kop:"Young Serif",Georgia,serif}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Familjen Grotesk",system-ui,sans-serif}
-header{background:var(--top);color:#171511;padding:28px 0 22px}
-.w{max-width:1320px;margin:auto;padding-inline:20px}
-h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 18px;text-wrap:balance}
-form{display:flex;gap:8px}
-input,select,button{font:inherit;min-height:44px;border-radius:4px}
-#q{flex:1;border:2px solid #171511;background:#fff;color:#171511;padding:8px 14px;font-size:20px}
-button{cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 16px}
-form button{background:#171511;color:#fff;border:0;font-weight:600;padding-inline:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1560px;margin:auto;padding-inline:clamp(16px,3vw,44px)}
+input,select,button{font:inherit;min-height:44px;border-radius:0}
+button{cursor:pointer;border:0;background:var(--pan);color:var(--ink);padding:8px 16px}button:hover{background:var(--line)}
+a{color:var(--acc);text-underline-offset:3px}
 :focus-visible{outline:3px solid #2467d6;outline-offset:2px}
-.f{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-block:16px}
-.f select{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;max-width:100%}
-.f label{display:flex;align-items:center;gap:8px}.f [type=checkbox]{width:20px;min-height:20px}
-nav{display:flex;gap:20px;margin-top:16px}nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#171511;padding:4px 0;font-weight:600}nav [aria-pressed=true]{border-color:#171511}
-#waar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-weight:600}
-#kb{background:#fff;color:#171511;border:2px solid #171511;font-weight:600;max-width:100%;text-align:left}#kb::after{content:"";display:inline-block;margin-left:10px;border:5px solid transparent;border-top-color:currentColor;border-bottom:0;vertical-align:middle}
-#kw{background:none;border:0;color:#171511;text-decoration:underline;padding-inline:8px}
-#top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}#top:empty{display:none}#top small{color:var(--mut);font-size:14px;margin-left:4px}
-#kd{width:min(560px,94vw);padding:20px}.kk{display:flex;justify-content:space-between;gap:12px;align-items:start}.kk h2{margin:4px 0 14px;line-height:1.15}
-#kf{width:100%;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:8px 12px}
-#kl{height:min(56vh,460px);overflow-y:auto;margin-top:10px}#kl button{display:flex;justify-content:space-between;gap:14px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;padding:10px 6px}#kl button:hover,#kl [aria-current]{background:var(--pan)}#kl span{color:var(--mut);font-size:14px;flex:none}
-.st{margin:0 0 14px;color:var(--mut)}.err{color:var(--acc)}
-.note{background:var(--top);color:#171511;padding:14px 18px;border-radius:4px}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px 14px}
-.c{position:relative}.k{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
-.c img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:var(--pan);border-radius:3px}.c i{display:grid;place-items:center;aspect-ratio:1;background:var(--pan);color:var(--mut);border-radius:3px}.k:hover b{text-decoration:underline}
-.c b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;margin-top:7px;overflow-wrap:anywhere}.c span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.35;color:var(--mut);margin-top:2px}
-.h{position:absolute;top:6px;right:6px;width:44px;padding:0;border:0;border-radius:50%;background:#fffe;color:#171511;display:grid;place-items:center}.h svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.8}.h[aria-pressed=true] svg{fill:#c8351a;stroke:#c8351a}
-#ook{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}#ook:empty{display:none}#ook button{padding-block:4px}#ook [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#fil summary{min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline}#fil[open]{flex-basis:100%}#fil div{display:flex;flex-wrap:wrap;gap:10px 18px;padding-bottom:6px}
-#op{position:fixed;right:16px;bottom:16px;background:#171511;color:#fff;border:0;font-weight:600;z-index:2}
-#more{display:block;margin:10px auto 50px}
-#dir{list-style:none;padding:0;margin:0 0 50px}
-#dir li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr);gap:4px 16px;padding:11px 0;border-top:1px solid var(--line)}
-a{color:var(--acc)}#dir div{display:flex;flex-wrap:wrap;gap:4px 16px}
-dialog{border:0;padding:0;width:min(1240px,96vw);max-width:none;max-height:94vh;background:var(--bg);color:var(--ink);border-radius:6px}dialog::backdrop{background:#000c}
-.d{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}.foto{position:relative;background:#111;display:grid;place-items:center;min-height:min(80vh,620px)}.foto a{display:block;width:100%}.foto img{width:100%;height:min(86vh,800px);object-fit:contain;display:block}
-.pijl{position:absolute;top:50%;translate:0 -50%;width:48px;height:64px;padding:0 0 6px;border:0;background:#000a;color:#fff;font-size:38px;line-height:1}.l{left:0;border-radius:0 4px 4px 0}.r{right:0;border-radius:4px 0 0 4px}
-.d>div:last-child{padding:20px 24px;max-height:94vh;overflow-y:auto}.d h2{margin:0 0 14px;line-height:1.15;overflow-wrap:anywhere}#cl{float:right;margin:0 0 8px 12px}
-.z{min-height:34px;padding:3px 10px;margin:3px 6px 3px 0;text-align:left}.doen{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:14px}
-dt{color:var(--mut);font-size:14px}dd{margin:0 0 10px;overflow-wrap:anywhere}
-footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mut);font-size:15px}summary{cursor:pointer;min-height:32px}
-#key,#naam{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;width:100%;max-width:320px}
-@media(max-width:760px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}.d,#dir li{grid-template-columns:minmax(0,1fr)}.foto{min-height:0}.foto img{height:min(56vh,480px)}.d>div:last-child{max-height:none}form button{padding-inline:14px}header{padding:18px 0 12px}h1{font-size:27px;margin-bottom:12px}nav{margin-top:10px}#top,#ook{flex-wrap:nowrap;overflow-x:auto;margin-inline:-20px;padding:3px 20px;scrollbar-width:none}#top>*,#ook>*{flex:none;max-width:78vw}#top button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.f{gap:8px;padding-block:12px}.f select{padding-inline:8px}}
-</style></head><body>
-<header><div class="w"><h1>Zoek in de musea van Vlaanderen, Brussel en Nederland</h1>
+
+/* kop */
+header{background:var(--geel);color:#14130f;position:sticky;top:0;z-index:5}
+.kop{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px 20px;align-items:center;padding-block:12px}
+#merk{font:30px/1 var(--kop);color:inherit;text-decoration:none}
+h1,#held{display:none}
+form{display:flex;background:#fff;border:2px solid #14130f}
+#q{flex:1;border:0;background:none;color:#14130f;padding:8px 14px;font-size:19px;outline-offset:-3px}
+#zoek{background:#14130f;color:#fff;font-weight:600;padding-inline:24px}#zoek:hover{background:#3a362a}
+#waar{display:flex;align-items:center;gap:4px}#waar>span{display:none}
+#kb,#kw{background:none;color:#14130f;font-weight:600}#kb{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:2px solid #14130f;min-height:48px}#kb:hover,#kw:hover{background:#0001}
+#kb::before{content:"";display:inline-block;margin-right:10px;border:5px solid transparent;border-top-color:currentColor;border-bottom:0;vertical-align:middle}#kw{text-decoration:underline;padding-inline:8px}
+nav{display:flex;gap:18px}nav button{background:none!important;color:#14130f;padding:4px 0;font-weight:600;border-bottom:3px solid transparent}nav button:hover,nav [aria-pressed=true]{border-color:#14130f}
+#bezig{position:absolute;inset:auto 0 0;height:3px;overflow:hidden;visibility:hidden}#bezig::after{content:"";display:block;width:30%;height:100%;background:#14130f;animation:loop 1.3s ease-in-out infinite}.zoekt #bezig{visibility:visible}
+@keyframes loop{from{translate:-100%}to{translate:340%}}
+
+/* startscherm */
+.start header{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+.start .kop{grid-template-columns:minmax(0,1fr);align-content:center;gap:18px;margin:0;padding:84px max(clamp(16px,3vw,44px),calc(50vw - 736px)) 44px;min-height:min(78vh,720px)}
+.start #merk{position:absolute;top:22px;left:max(clamp(16px,3vw,44px),calc(50vw - 736px))}
+.start nav{position:absolute;top:16px;right:24px;background:var(--geel);padding:0 16px;z-index:1}
+.start h1{display:block;font:clamp(36px,4.3vw,66px)/1.04 var(--kop);margin:0 0 8px;text-wrap:balance}
+.start #q{font-size:21px;min-height:62px;padding-inline:18px}.start #zoek{font-size:18px;padding-inline:30px}
+.start #waar>span{display:inline;font-weight:600;margin-right:6px}
+.start #held{display:block;margin:0;position:relative;background:#14130f;overflow:hidden}#held img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#held button{position:absolute;left:0;bottom:0;background:#14130f;color:#fff;font-size:15px;text-align:left;max-width:90%}#held button:hover{text-decoration:underline}
+.start .f,.start #ook{display:none}
+#top.teg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:8px 0 44px}
+.teg button{position:relative;padding:0;aspect-ratio:1.25;overflow:hidden;background:#14130f;text-align:left}
+.teg img{width:100%;height:100%;object-fit:cover;display:block;transition:scale .35s}.teg button:hover img{scale:1.06}
+.teg span{position:absolute;left:0;bottom:0;background:var(--geel);color:#14130f;font:21px/1 var(--kop);padding:8px 12px 9px}
+.start .st{font:clamp(24px,2.4vw,32px)/1.2 var(--kop);color:var(--ink);margin:36px 0 16px}
+#uit{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 0 18px}#uit h2{font:clamp(24px,2.4vw,32px)/1.2 var(--kop);margin:0}#uit div{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}#uit button{font-weight:600}#verras{background:var(--geel);color:#14130f}body:not(.start) #uit{display:none}
+
+/* resultaten */
+.f{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-top:16px}
+.f select,#naam,#key{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;max-width:100%}
+.f label{display:flex;align-items:center;gap:8px;min-height:44px}.f [type=checkbox]{width:20px;min-height:20px;accent-color:var(--ink)}
+#fil summary{min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px;cursor:pointer}#fil[open]{flex-basis:100%;order:9}#fil div{display:flex;flex-wrap:wrap;gap:0 22px}
+#edb{margin:0 0 0 auto;font-size:15px}#edb span{display:none}
+.st{margin:20px 0 14px;color:var(--mut)}.st b{font:clamp(23px,2.3vw,32px)/1.2 var(--kop);color:var(--ink);margin-right:10px}.err{color:var(--acc)}
+#ook,#top{display:flex;gap:8px;align-items:center;margin:0 0 10px;overflow-x:auto;scrollbar-width:none;padding:3px}#ook>*,#top>*{flex:none}#ook:empty,#top:empty{display:none}#ook span,#top:not(.teg)>span{color:var(--mut);min-width:92px}
+#ook button,#top:not(.teg) button{min-height:40px;padding-block:5px}#top small{color:var(--mut);font-size:14px;margin-left:4px}#ook [aria-pressed=true]{background:var(--geel);color:#14130f;font-weight:600}
+.note{background:var(--geel);color:#14130f;padding:14px 18px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:34px 26px;padding-top:16px}
+.c{position:relative}.k{display:block;width:100%;padding:0;background:none!important;text-align:left}
+.c img{width:100%;aspect-ratio:1;object-fit:contain;object-position:0 100%;display:block;background:var(--pan)}.c img.ok{background:none}
+.c i{display:grid;place-items:center;aspect-ratio:1;background:var(--pan);color:var(--mut)}
+.c b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;margin:10px 44px 0 0;overflow-wrap:anywhere}.k:hover b{text-decoration:underline;text-underline-offset:3px}
+.c span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.35;color:var(--mut);margin:3px 44px 0 0}
+.h{position:absolute;right:-8px;top:calc(100cqw + 1px);width:44px;padding:0;background:none!important;display:grid;place-items:center}.c{container-type:inline-size}.h svg{width:23px;fill:none;stroke:currentColor;stroke-width:1.7}.h:hover svg{fill:var(--pan)}.h[aria-pressed=true] svg{fill:#d32f12;stroke:#d32f12}
+.sk{aspect-ratio:1;background:var(--pan);animation:puls 1.2s ease-in-out infinite alternate}@keyframes puls{to{opacity:.45}}
+#more{display:block;margin:40px auto;background:var(--ink);color:var(--bg);font-weight:600;padding-inline:32px}
+#op{position:fixed;right:16px;bottom:16px;background:#14130f;color:#fff;font-weight:600;z-index:4}
+#dir{list-style:none;padding:0;margin:0 0 50px}#dir li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.6fr);gap:4px 20px;padding:12px 0;border-top:1px solid var(--line);align-items:center}#dir b{font:20px/1.25 var(--kop)}#dir div{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+main{min-height:60vh;padding-bottom:60px}
+
+/* vensters */
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);max-width:none}dialog::backdrop{background:#000b}
+#kd{width:min(600px,94vw);padding:24px}.kk{display:flex;justify-content:space-between;gap:12px;align-items:start}.kk h2{font:28px/1.15 var(--kop);margin:4px 0 16px}
+#kf{width:100%;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:10px 14px}
+#kl{height:min(56vh,480px);overflow-y:auto;margin-top:10px}#kl button{display:flex;justify-content:space-between;gap:14px;align-items:center;width:100%;border-top:1px solid var(--line);background:none;text-align:left;padding:11px 8px}#kl button:hover,#kl [aria-current]{background:var(--geel);color:#14130f}#kl span{color:var(--mut);font-size:14px;flex:none}#kl button:hover span,#kl [aria-current] span{color:inherit}
+#dlg{width:100vw;height:100dvh;max-height:none}
+.d{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:100%}.foto{position:relative;background:#14130f;height:100%;overflow:hidden}.foto a{display:block;height:100%;padding:clamp(0px,3vw,44px)}.foto img{width:100%;height:100%;object-fit:contain;display:block}
+.pijl{position:absolute;top:50%;translate:0 -50%;width:52px;height:72px;padding:0 0 6px;background:#14130fb0;color:#fff;font-size:42px;line-height:1}.pijl:hover{background:var(--geel);color:#14130f}.l{left:0}.r{right:0}
+.d>div:last-child{padding:22px 28px 40px;overflow-y:auto}.d h2{clear:both;font:30px/1.15 var(--kop);margin:0 0 20px;padding-top:18px;overflow-wrap:anywhere}#cl{float:right}
+dt{color:var(--mut);font-size:14px}dd{margin:0 0 12px;overflow-wrap:anywhere}
+.z{min-height:36px;padding:4px 11px;margin:3px 6px 3px 0;text-align:left}.doen{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:20px}.doen [data-fav]{background:var(--geel);color:#14130f;font-weight:600}
+footer{background:#14130f;color:#cfc8b6;padding:44px 0 56px;font-size:15px}footer .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:20px 48px}footer strong{font:34px/1.05 var(--kop);color:var(--geel)}footer p{margin:0 0 14px;max-width:76ch}summary{cursor:pointer;min-height:32px}footer #key{width:100%;max-width:320px;background:#26241d;color:#fff;border-color:#57523f}
+
+@media(max-width:1180px){body:not(.start) .kop{grid-template-columns:auto minmax(0,1fr) auto}body:not(.start) form{grid-column:1/3;grid-row:2}body:not(.start) #waar{grid-column:3;grid-row:2}body:not(.start) nav{grid-column:2/4;justify-self:end}}
+@media(max-width:900px){.start header{grid-template-columns:minmax(0,1fr)}.start #held{grid-row:1;height:38vh;min-height:230px}.start .kop{min-height:0;padding-block:24px 26px;gap:14px}.start #merk{top:0;left:0;background:var(--geel);padding:12px 16px 13px 20px;font-size:26px;z-index:1}.start nav{top:auto;right:auto;position:static;padding:0;order:9}.start h1{margin:0}#top.teg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.d{grid-template-columns:minmax(0,1fr);height:auto}.foto{height:62dvh}.d>div:last-child{overflow:visible;padding:16px 20px 40px}#cl{position:fixed;right:10px;top:10px;z-index:1;background:#14130f;color:#fff;float:none}.d h2{padding-top:4px;font-size:26px}footer .w{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){header{--g:8px}.kop{gap:8px 14px;padding-block:8px 10px}body:not(.start) #merk{font-size:23px}body:not(.start) nav{gap:13px;font-size:15px}body:not(.start) form{grid-column:1/-1}body:not(.start) #waar{grid-column:1/-1;grid-row:3}body:not(.start) #kb{min-height:40px;padding-block:4px;max-width:70vw;border-width:1px}.start #q{min-height:54px;font-size:18px;padding-inline:12px}.start #zoek{padding-inline:18px}#zoek{padding-inline:16px}body:not(.start) header{position:relative}
+#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}#top.teg{gap:6px}.teg span{font-size:16px;padding:6px 8px}.f{gap:4px 8px}.f select{padding-inline:6px}#edb{margin:0;flex-basis:100%}#ook,#top:not(.teg){margin-inline:-16px;padding-inline:16px}#ook span,#top:not(.teg)>span{min-width:0}#dir li{grid-template-columns:minmax(0,1fr)}.st b{display:block}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body class="start">
+<header><div class="w kop"><a id="merk" href="./">Beeldbank</a><h1>De musea van Vlaanderen, Brussel en Nederland in één zoekvak</h1>
 <form id="s" role="search"><input id="q" type="search" aria-label="Zoekwoord" placeholder="Bijvoorbeeld kat, molen of stilleven" list="sug" autocomplete="off" enterkeyhint="search"><datalist id="sug"></datalist><button type="button" id="zoek">Zoek</button></form>
 <div id="waar"><span>Zoek in</span><button type="button" id="kb" aria-haspopup="dialog">Alle musea</button><button type="button" id="kw" hidden>Wis keuze</button></div>
-<nav><button id="t1" aria-pressed="true">Beelden</button><button id="t2" aria-pressed="false">Museumlijst</button><button id="t3" aria-pressed="false">Bewaard</button></nav></div></header>
+<nav><button id="t1" aria-pressed="true">Beelden</button><button id="t2" aria-pressed="false">Museumlijst</button><button id="t3" aria-pressed="false">Bewaard</button></nav></div><figure id="held"></figure><div id="bezig"></div></header>
 <main class="w">
 <div class="f"><select id="reg" aria-label="Gebied"><option value="">Alle gebieden</option><option value="BE">Vlaanderen</option><option value="BR">Brussel</option><option value="NL">Nederland</option></select>
 <select id="tijd" aria-label="Periode"><option value="">Alle periodes</option><option value="1-1499">Voor 1500</option><option value="1500-1599">16e eeuw</option><option value="1600-1699">17e eeuw</option><option value="1700-1799">18e eeuw</option><option value="1800-1899">19e eeuw</option><option value="1900-1949">1900 tot 1949</option><option value="1950-2100">Vanaf 1950</option></select>
-<input id="naam" hidden aria-label="Filter op naam of plaats" placeholder="Filter op naam of plaats" autocomplete="off"><details id="fil"><summary>Meer filters</summary><div><label id="el"><input type="checkbox" id="erf" checked>Ook gebouwen en monumenten</label><label id="al"><input type="checkbox" id="arch" checked>Ook archieven en bibliotheken</label><label id="ol"><input type="checkbox" id="open">Alleen vrij te hergebruiken</label></div></details></div>
+<input id="naam" hidden aria-label="Filter op naam of plaats" placeholder="Filter op naam of plaats" autocomplete="off"><details id="fil"><summary>Meer filters</summary><div><label id="el"><input type="checkbox" id="erf" checked>Ook gebouwen en monumenten</label><label id="al"><input type="checkbox" id="arch" checked>Ook archieven en bibliotheken</label><label id="ol"><input type="checkbox" id="open">Alleen vrij te hergebruiken</label></div></details><p id="edb" hidden><a id="edl" target="_blank" rel="noopener">zoek dit ook in de Erfgoeddatabank</a></p></div>
 <p class="st" id="st" role="status">Typ een zoekwoord om te beginnen.</p>
 <div id="ook"></div><div id="top"></div>
-<p id="edb" class="st" hidden>Meer Vlaams erfgoed, van heemkringen tot kerken: <a id="edl" target="_blank" rel="noopener">zoek dit ook in de Erfgoeddatabank</a></p>
 <p id="blok" class="note" hidden><b>De foto’s worden hier geblokkeerd.</b> Waarschijnlijk bekijk je dit bestand in een voorbeeldweergave of zonder internet. Download het en open het in Chrome, Edge, Firefox of Safari.</p>
 <noscript><p class="note"><b>Zoeken werkt niet in deze weergave.</b> Download het bestand en open het op een computer in Chrome, Edge, Firefox of Safari.</p></noscript>
-<div id="grid"></div><ul id="dir" hidden></ul><button id="more" hidden>Meer laden</button><button id="op" hidden>Naar boven</button></main>
-<footer><div class="w"><p>De beelden komen live uit Europeana, open datasets van Nederlandse musea (LDmax, Netwerk Digitaal Erfgoed), de Inventaris Onroerend Erfgoed, de Collectie van de Gentenaar (Stad Gent), het Wereldmuseum (via Colonial Collections) en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata, de Vlaamse Kunstcollectie met KMSKA, MSK Gent, Musea Brugge en Mu.ZEE, en het DAMS van de stad Antwerpen). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je in de Museumlijst, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron. Versie 15.</p>
-<details><summary>Eigen Europeana-sleutel</summary><p>Zonder sleutel gebruikt de pagina de gedeelde demosleutel. Een eigen sleutel is gratis aan te vragen bij Europeana en blijft in deze browser.</p><input id="key" aria-label="Europeana-sleutel" autocomplete="off"></details></div></footer>
+<div id="uit"><h2>Uit de Vlaamse collecties</h2><div><button id="ander">Toon andere werken</button><button id="verras">Verras me</button></div></div><div id="grid"></div><ul id="dir" hidden></ul><button id="more" hidden>Meer laden</button><button id="op" hidden>Naar boven</button></main>
+<footer><div class="w"><strong>Beeldbank</strong><div><p>De beelden komen live uit Europeana, open datasets van Nederlandse musea (LDmax, Netwerk Digitaal Erfgoed), de Inventaris Onroerend Erfgoed, de Collectie van de Gentenaar (Stad Gent), het Wereldmuseum (via Colonial Collections) en Wikimedia Commons, en uit een ingebouwde index van januari 2027 (Wikidata, de Vlaamse Kunstcollectie met KMSKA, MSK Gent, Musea Brugge en Mu.ZEE, en het DAMS van de stad Antwerpen). De museumlijst komt uit Wikidata. Lang niet elk museum deelt zijn collectie als open data. Die musea vind je in de Museumlijst, met een zoeklink naar hun eigen site. Controleer altijd de licentie bij de bron. Versie 16.</p>
+<details><summary>Eigen Europeana-sleutel</summary><p>Zonder sleutel gebruikt de pagina de gedeelde demosleutel. Een eigen sleutel is gratis aan te vragen bij Europeana en blijft in deze browser.</p><input id="key" aria-label="Europeana-sleutel" autocomplete="off"></details></div></div></footer>
 <dialog id="kd" aria-labelledby="kh"><div class="kk"><h2 id="kh">In welk museum wil je zoeken?</h2><button id="kx">Sluiten</button></div><input id="kf" type="search" aria-label="Typ de naam van een museum" placeholder="Typ een naam, bijvoorbeeld Wereldmuseum" autocomplete="off"><div id="kl"></div></dialog>
 <dialog id="dlg" aria-label="Details"></dialog>
-<script>window.VERSIE=15</script>
-<script src="index-data.js?v=15"></script>
-<script src="verwant.js?v=15"></script>
-<script src="app.js?v=15"></script></body></html>
+<script>window.VERSIE=16</script>
+<script src="index-data.js?v=16"></script>
+<script src="verwant.js?v=16"></script>
+<script src="app.js?v=16"></script></body></html>

@@ -1,5 +1,5 @@
 // Oude pagina uit het geheugen van de browser met deze nieuwe code? Dan één keer vers ophalen.
-if(window.VERSIE!==15&&!/[?&]vers=15/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=15');throw Error('Pagina wordt ververst')}
+if(window.VERSIE!==16&&!/[?&]vers=16/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=16');throw Error('Pagina wordt ververst')}
 'use strict';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -463,10 +463,11 @@ async function search(){
   if(plat(q)!==plat(state0.q)){state0.q=q;extra=wensExtra;verwant(q)}wensExtra=[];
   if(view!=='img')tab('img',true);adres();
   vorige?.abort();const p={q,reg:$('reg').value,open:$('open').checked,van:+$('tijd').value.split('-')[0]||0,tot:+$('tijd').value.split('-')[1]||0,stop:vorige=new AbortController()};
-  items=[];$('grid').textContent=$('top').textContent='';$('more').hidden=true;say('Zoeken in alle collecties…');
+  document.body.classList.remove('start');$('top').className='';scrollY>300&&scrollTo(0,0);
+  items=[];$('top').textContent='';$('grid').innerHTML='<div class="sk"></div>'.repeat(12);$('more').hidden=true;say('Zoeken in alle collecties…');
   // Alleen een link: de voorwaarden van erfgoeddatabank.be staan niet toe de inhoud elders te tonen.
   $('edb').hidden=p.reg&&p.reg!=='BE';$('edl').href='https://erfgoeddatabank.be/nl/collectie/?q='+encodeURIComponent(q);
-  $('edl').textContent=`zoek “${q}” in de Erfgoeddatabank`;
+  $('edl').textContent=`Zoek “${q}” in de Erfgoeddatabank`;
   await new Promise(r=>setTimeout(r));
   const alle=lokaal(q,p.reg,p.open,p.van,p.tot),per=new Map(),s={id,p,alle,bron:[],per,bezig:0};
   const tel=(n,c)=>c&&per.set(n,(per.get(n)||0)+c);
@@ -517,7 +518,7 @@ async function page(alleen){
   if(oud())return;
   s.laad--;
   const mix=[];for(let i=0;i<PER;i++)for(const r of[la,...rijen])if(r[i]?.img||r[i]?.man)mix.push(r[i]);
-  const nl=x=>COL.get(x.museum.split(', ')[0])==='NL'?1:0;mix.sort((a,b)=>nl(a)-nl(b));
+  const nl=x=>x.bron===ERF?1:COL.get(x.museum.split(', ')[0])==='NL'?2:0;mix.sort((a,b)=>nl(a)-nl(b));
   add(mix.filter(x=>x.img));
   // Gentse kaarten tonen we zodra hun foto er is, en na 8 seconden sowieso.
   for(const x of mix)if(!x.img){
@@ -543,18 +544,22 @@ function meld(s){
   snel(s);
 }
 function add(n){
-  const o=items.length;items.push(...n);
+  const o=items.length;items.push(...n);if(n.length)for(const e of $('grid').querySelectorAll('.sk'))e.remove();
   $('grid').insertAdjacentHTML('beforeend',n.map((x,i)=>`<div class="c" data-i="${o+i}"><button class="k"><img ${x.img?`loading="lazy" decoding="async" src="${esc(x.img)}"`:'data-man'} alt=""><b>${esc(x.titel)}</b><span>${esc([x.maker,x.plaats||x.museum].filter(Boolean).join(' · '))}</span></button><button class="h" aria-pressed="${isFav(x)}" aria-label="Bewaren" title="Bewaren">${HART}</button></div>`).join(''));
   for(const im of $('grid').querySelectorAll('img[data-man]')){im._w=items[im.closest('.c').dataset.i];im.removeAttribute('data-man');if(kijk)kijk.observe(im);else foto(im._w).then(x=>{im.src=x.img},()=>{})}
 }
-function say(t,e){$('st').textContent=t;$('st').className='st'+(e?' err':'')}
+function say(t,e){
+  const m=/^(.*?[.”a-z])( (?:Er wordt|Nu niet|De zoeklinks|Typ boven|Probeer).*)?$/s.exec(t)||[0,t,''],st=$('st');st.className='st'+(e&&!items.length?' err':'');
+  const b=document.createElement('b');b.textContent=m[1].replace(/\.$/,'');st.replaceChildren(b,m[2]||'');
+  const z=/Zoeken in alle|verder gezocht/.test(t);document.body.classList.toggle('zoekt',z);if(!z)for(const e of $('grid').querySelectorAll('.sk'))e.remove();
+}
 
 const groot=x=>!x.img&&x.man?x.link:/wikimedia/.test(x.groot||'')?x.groot.replace(/\?width=.*/,''):(x.groot||x.img).replace(/\/full\/(960,|!960,960)\//,'/full/max/');
 const naamOm=m=>m.replace(/\(.*?\)|\[.*?\]/g,'').replace(/^([^,]+), ([^,]+)$/,'$2 $1').split(/,|;/)[0].trim();
 function detail(x){
   if(!x.img&&x.man)foto(x).then(()=>{if(open0===x&&$('dlg').open)detail(x)},()=>{});
   const i=items.indexOf(x),row=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'',zoek=(q,t)=>`<button class="z" data-zoek="${esc(q)}">${esc(t)}</button>`;
-  const ond=[...new Set(String(x.onderwerp||'').split(/[,;] /).map(t=>t.trim()).filter(t=>t.length>2&&t.length<32))].slice(0,10);
+  const ond=[...new Set(String(x.onderwerp||'').split(/[,;] /).map(t=>t.replace(/^['"\s]+|['"\s]+$/g,'')).filter(t=>t.length>2&&t.length<32))].slice(0,10);
   $('dlg').innerHTML=`<div class="d"><div class="foto"><a href="${esc(groot(x))}" target="_blank" rel="noopener" title="Open de grootste foto"><img src="${esc(x.groot||x.img||'data:,')}" alt="${esc(x.titel)}"></a>${i>0?'<button class="pijl l" data-stap="-1" aria-label="Vorige">‹</button>':''}${i>=0&&i<items.length-1?'<button class="pijl r" data-stap="1" aria-label="Volgende">›</button>':''}</div>
   <div><button id="cl">Sluiten</button><h2>${esc(x.titel)}</h2><dl>${row('Maker',x.maker?zoek(naamOm(x.maker),x.maker):'')}${row('Jaar',esc(x.jaar))}${row('Plaats',esc(x.plaats))}${row('Herkomst',esc(x.herkomst))}${row('Beschrijving',esc(x.uitleg))}${row('Onderwerp',ond.length?ond.map(t=>zoek(t,t)).join(''):esc(x.onderwerp))}${row(x.bron===ERF?'Collectie':'Museum',esc(x.museum))}${row('Bron',x.bron)}${row('Rechten',esc(x.houder))}${row('Licentie',x.recht?`<a target="_blank" rel="noopener" href="${esc(x.recht)}">${esc(x.rechtNaam||licentie(x.recht))}</a>`:esc(x.rechtNaam||'Onbekend'))}</dl>
   <div class="doen"><button data-fav aria-pressed="${isFav(x)}">${isFav(x)?'Bewaard':'Bewaren'}</button><button data-kopie>Kopieer bronvermelding</button><a target="_blank" rel="noopener" href="${esc(groot(x))}">Grote foto</a><a target="_blank" rel="noopener" href="${esc(x.link)}">Bekijk bij de bron</a></div></div></div>`;
@@ -602,14 +607,24 @@ let ookLijst=[];
 function toonOok(){$('ook').innerHTML=ookLijst.length?'<span>Zoek ook op</span>'+ookLijst.map(w=>`<button data-w="${esc(w)}" aria-pressed="${extra.includes(w)}">${esc(w)}</button>`).join('')+(ookLijst.length>1?`<button data-alle>${extra.length===ookLijst.length?'Geen':'Alle'}</button>`:''):''}
 
 /* ---------- Startscherm ---------- */
-const IDEE=['kat','molen','masker','speelkaart','heks','stilleven','schip','kant','affiche','draak','bruiloft','circus'];
+const IDEE={"kat": "https://iiif.kmska.be/c/iiif/2/public@10742.tif", "molen": "https://iiif.kmska.be/c/iiif/2/public@2817.tif", "masker": "https://iiif.kmska.be/c/iiif/2/public@33939.tif", "bloemen": "https://iiif.kmska.be/c/iiif/2/public@133.tif", "skelet": "https://iiif.kmska.be/c/iiif/2/public@22587.tif", "hond": "https://iiif.kmska.be/c/iiif/2/public@1988.tif", "winter": "https://iiif.kmska.be/c/iiif/2/public@1104.tif", "nar": "https://iiif.kmska.be/c/iiif/2/public@8127.tif", "schip": "https://iiif.kmska.be/c/iiif/2/public@1451.tif", "stilleven": "https://iiif.kmska.be/c/iiif/2/public@943.tif", "kermis": "https://iiif.kmska.be/c/iiif/2/public@1160.tif", "circus": "https://iiif.kmska.be/c/iiif/2/public@827.tif"};
+// Blikvangers op het startscherm: werk en uitsnede
+const HELD=[["kmska:wbm105", "50% 50%"], ["kmska:7mb56p", "50% 18%"], ["kmska:lcuw1g", "50% 60%"], ["kmska:noxxl2", "40% 60%"], ["kmska:izoo60", "50% 60%"]];
+let held=new Date().getDate()%HELD.length;
 function thuis(){
   run++;vorige?.abort();state=null;state0.q='';extra=[];ookLijst=[];toonOok();if(view!=='img')tab('img',true);adres();
   items=[];$('grid').textContent='';$('more').hidden=$('edb').hidden=true;
-  const l=WERKEN,uit=new Map();for(let k=0;k<4000&&uit.size<24;k++){const w=l[Math.random()*l.length|0];if(!/^(ld|dams):/.test(w[0])&&(keuze||w[1].some(m=>MUSEA[m][3]!=='NL'))&&w[4]&&!/^Zonder titel/.test(w[2])&&(!keuze||w[1].some(m=>MUSEA[m][0]===keuze)))uit.set(w[0],w)}
+  const l=WERKEN,uit=new Map();for(let k=0;k<4000&&uit.size<24;k++){const w=l[Math.random()*l.length|0];if(!/^(ld|dams):/.test(w[0])&&(keuze||/^(kmska|msk|brugge|muzee):/.test(w[0])&&/publicdomain/.test(w[8])&&w[5]&&w[7])&&w[4]&&!/^Zonder titel/.test(w[2])&&(!keuze||w[1].some(m=>MUSEA[m][0]===keuze)))uit.set(w[0],w)}
   add([...uit.values()].map(kaart));
-  say(keuze?`Typ een zoekwoord om in ${keuze} te zoeken.`:'Typ een zoekwoord, of begin met een idee.');
-  $('top').innerHTML=IDEE.map(w=>`<button data-q="${w}">${w}</button>`).join('')+'<button data-verras><b>Verras me</b></button>';
+  say(keuze?`Typ een zoekwoord om in ${keuze} te zoeken`:'Begin met een idee');
+  $('top').className='teg';$('top').innerHTML=Object.entries(IDEE).map(([w,u])=>`<button data-q="${w}"><img src="${u}/full/420,/0/default.jpg" alt=""><span>${w}</span></button>`).join('');
+  document.body.classList.add('start');toonHeld();
+}
+
+function toonHeld(){
+  const[id,pos]=HELD[held],w=WERKEN.find(w=>w[0]===id);if(!w||$('held').dataset.id===id)return;const x=kaart(w);$('held').dataset.id=id;
+  $('held').innerHTML=`<img src="${esc(x.groot.replace(/\/full\/[^/]+\//,'/full/1500,/'))}" alt="${esc(x.titel)}" style="object-position:${pos}"><button>${esc([x.maker,x.titel].join(', '))}. ${esc(x.museum)}</button>`;
+  $('held').onclick=()=>detail(x);
 }
 
 /* ---------- Adres: elke zoekopdracht heeft een eigen link ---------- */
@@ -651,6 +666,7 @@ function showDir(){
     return`<li><b>${esc(m.naam)}</b><span>${esc(m.plaats)}</span><div>${COL.has(MUSEA[m.id]?.[0]||m.naam)?`<button data-n="${esc(MUSEA[m.id]?.[0]||m.naam)}">Zoek in deze collectie</button>`:''}${m.site?`<a target="_blank" rel="noopener" href="${esc(m.site)}">Website</a>`:''}${h&&q?`<a target="_blank" rel="noopener" href="https://www.google.com/search?udm=2&q=${encodeURIComponent('site:'+h+' '+q)}">Zoek beelden</a>`:''}</div></li>`}).join('');
 }
 function tab(v,stil){
+  if(v!=='img'){document.body.classList.remove('start');$('top').className=''}
   view=v;const d=v==='dir',i=v==='img';if(!i){run++;vorige?.abort();state=null}
   for(const[t,n]of[['t1','img'],['t2','dir'],['t3','fav']])$(t).setAttribute('aria-pressed',n===v);
   $('grid').hidden=$('top').hidden=d;$('waar').hidden=$('ook').hidden=$('fil').hidden=$('tijd').hidden=!i;$('reg').hidden=v==='fav';$('dir').hidden=$('naam').hidden=!d;$('more').hidden=true;if(!i)$('edb').hidden=true;
@@ -665,13 +681,12 @@ addEventListener('unhandledrejection',e=>{console.error(e.reason)});
 $('zoek').onclick=go;$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('q').blur();go()}};
 $('reg').onchange=()=>{if(keuze&&$('reg').value&&COL.get(keuze)!==$('reg').value)toonKeuze('');go()};$('open').onchange=$('erf').onchange=$('arch').onchange=search;
 $('tijd').onchange=()=>{if($('tijd').value&&(keuze===ERF||keuze===WM))toonKeuze('');search()};
-$('kb').onclick=openKeuze;$('kw').onclick=()=>zetKeuze('');$('kf').oninput=kiesLijst;$('kx').onclick=()=>$('kd').close();
+$('verras').onclick=()=>{$('q').value=sugWoord();search()};$('ander').onclick=()=>{$('grid').textContent='';held=(held+1)%HELD.length;thuis()};$('kb').onclick=openKeuze;$('kw').onclick=()=>zetKeuze('');$('kf').oninput=kiesLijst;$('kx').onclick=()=>$('kd').close();
 $('kd').onclick=e=>{if(e.target===$('kd'))return $('kd').close();const b=e.target.closest('#kl button');if(b){$('kd').close();zetKeuze(b.dataset.n)}};
 $('kf').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('kl').querySelector('button')?.click()}};
 $('top').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.csv!=null)return csv();
   if(b.dataset.leeg!=null){if(confirm('Alle bewaarde beelden wissen?')){fav=[];favSet.clear();store.set('fav',fav);telFav();showFav()}return}
-  if(b.dataset.verras!=null){const w=sugWoord();$('q').value=w;return search()}
   if(b?.dataset.q){$('q').value=b.dataset.q;return search()}if(b)b.dataset.meer!=null?openKeuze():zetKeuze(b.dataset.n)};
 $('dir').onclick=e=>{const b=e.target.closest('button');if(b)zetKeuze(b.dataset.n)};
 $('naam').oninput=showDir;
@@ -682,7 +697,7 @@ $('ook').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=b.d
 $('q').oninput=e=>{suggesties();if(e.inputType==='insertReplacementText'||!e.inputType&&$('q').value.length>2)search()};
 $('t3').onclick=()=>tab('fav');telFav();
 $('grid').addEventListener('error',e=>{if(e.target.tagName!=='IMG')return;const t=e.target;if(t._w?.img&&(t.n=(t.n||0)+1)<3){const u=t._w.img;setTimeout(()=>{t.src='';t.src=u},600*t.n);return}const k=e.target.closest('.c');if(items[k?.dataset.i]?.ld){if(view==='img')return k.remove()}const g=document.createElement('i');g.textContent=t._w?'Foto bij de bron':'Foto laadt niet';e.target.replaceWith(g);if(!gelukt&&++mis>=4)$('blok').hidden=false},true);
-$('grid').addEventListener('load',()=>{gelukt=true;$('blok').hidden=true},true);
+$('grid').addEventListener('load',e=>{e.target.classList.add('ok');gelukt=true;$('blok').hidden=true},true);
 $('dlg').onclick=e=>{
   if(e.target===$('dlg')||e.target.id==='cl')return $('dlg').close();const b=e.target.closest('button');if(!b)return;
   if(b.dataset.stap)return stap(+b.dataset.stap);if(b.dataset.zoek)return nieuw(b.dataset.zoek);
