@@ -1,5 +1,5 @@
 // Oude pagina uit het geheugen van de browser met deze nieuwe code? Dan één keer vers ophalen.
-if(window.VERSIE!==13&&!/[?&]vers=13/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=13');throw Error('Pagina wordt ververst')}
+if(window.VERSIE!==14&&!/[?&]vers=14/.test(location.search)&&/^http/.test(location.protocol)){location.replace(location.pathname+location.search+(location.search?'&':'?')+'vers=14');throw Error('Pagina wordt ververst')}
 'use strict';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -100,6 +100,7 @@ const euNaam=new Map(EU.map(m=>[m.eu,m]));
 
 /* ---------- Lokale index (Wikidata): id, musea, titel, titel en, maker, jaar, bestand, onderwerpen ---------- */
 const LIJST=Object.values(MUSEA).map(([naam,plaats,site,land],i)=>({naam,plaats,site:url(site),land,id:Object.keys(MUSEA)[i],n:0}));
+for(const naam of['Huis van Alijn','STAM Stadsmuseum Gent','Industriemuseum','Design Museum Gent','Archief Gent'])if(!LIJST.some(x=>x.naam===naam))LIJST.push({naam,plaats:'Gent',site:'',land:'BE',id:'',n:0});
 for(const m of EU)if(!LIJST.some(x=>x.naam===m.naam))LIJST.push({naam:m.naam,plaats:'',site:'',land:m.land,id:'',n:0});
 // Grote Nederlandse musea, live bevraagd (de kleinere zitten in de index), met een eigen open dataset bij LDmax (datasetregister Netwerk Digitaal Erfgoed)
 const LD=`Q2191118|Nederlands Fotomuseum
@@ -122,7 +123,7 @@ LIJST.sort((a,b)=>a.naam.localeCompare(b.naam,'nl'));
 for(const q of['Q1131589','Q17339437','Q17153751'])if(MUSEA[q])MUSEA[q][0]='Wereldmuseum';
 const plat=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bexlibris/g,'ex libris').trim();
 let idx=null;
-function index(){return idx||=WERKEN.map(w=>[plat(w[2]+' '+w[3]),plat(w[7]),plat(w[4]),plat(w[1].map(m=>MUSEA[m][0]).join(' '))].map(t=>' '+t+' '))}
+function index(){return idx||=WERKEN.map(w=>[plat(w[2]+' '+w[3]),plat(w[7]),plat(w[4]),plat(w[1].map(m=>MUSEA[m][0]).join(' ').replace('Mu.Zee','Muzee'))].map(t=>' '+t+' '))}
 // Heel woord, gewone meervouds- en verkleinvormen, en bij langere woorden ook samenstellingen (windmolen).
 // Woordfamilie: erotiek, erotisch, erotische. Ook gebruikt om Europeana ruimer te bevragen.
 function familie(t){
@@ -160,14 +161,18 @@ function lokaal(q,reg,open,van,tot){
     if(reg&&!w[1].some(m=>MUSEA[m][3]===reg)||open&&w[0].startsWith('dams:')||open&&w[8]!=null&&!/creativecommons\.org\/(publicdomain|licenses\/by(-sa)?\/)/.test(w[8]))continue;
     let som=0;
     for(const r of t){let s=0;for(let f=0;f<4;f++)if(r.test(I[k][f]))s+=g[f];if(!s){som=0;break}som+=s}
-    if(som)uit.push([som,w]);
+    if(som)uit.push([som+(w[1].some(m=>MUSEA[m][3]!=='NL')?10:0),w]);
   }
   return uit.sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
 }
+const VKC={msk:['https://imagehub.mskgent.be','https://mskgent.be/collection/work/id/','MSK Gent'],brugge:['https://dam.museabrugge.be','https://www.museabrugge.be/collection/work/id/','Musea Brugge'],muzee:['https://resourcespace.muzee.be','https://muzee.be/collection/work/id/','Mu.ZEE']};
 function kaart(w){
   const k={titel:w[2],maker:w[4],jaar:w[5],museum:w[1].map(m=>MUSEA[m][0]).join(', '),onderwerp:w[7]};
   if(w[0].startsWith('kmska:'))return{...k,img:url(w[6])+'/full/330,/0/default.jpg',groot:url(w[6])+'/full/960,/0/default.jpg',
     link:'https://kmska.be/collection/work/id/'+encodeURIComponent(w[0].slice(6)),recht:url(w[8]),bron:'KMSKA via Vlaamse Kunstcollectie'};
+  const vk=VKC[w[0].split(':')[0]];
+  if(vk){const f=vk[0]+'/iiif/2/public%2F'+encodeURIComponent(w[6])+'.tif/full/';
+    return{...k,img:f+'330,/0/default.jpg',groot:f+'!960,960/0/default.jpg',link:vk[1]+encodeURIComponent(w[0].slice(w[0].indexOf(':')+1)),recht:url(w[8]),bron:vk[2]+' via Vlaamse Kunstcollectie'}}
   if(w[0].startsWith('dams:')){
     const b='https://dams.antwerpen.be/',f=b+'api/iiif/3/'+encodeURIComponent(w[6])+'/full/',l=b+'assets/'+encodeURIComponent(w[0].slice(5));
     return{...k,img:f+'330,/0/default.jpg',groot:f+'!960,960/0/default.jpg',link:l,recht:l,rechtNaam:'Collectie Stad Antwerpen, '+k.museum+'. Vraag het museum of je het beeld mag hergebruiken',bron:'DAMS Stad Antwerpen'};
@@ -334,6 +339,7 @@ function bronnen(p){
     const m=EU.filter(m=>(!p.reg||m.land===p.reg)&&kies(m)&&!(vol&&m.naam===WM)&&(m.naam!=='Amsterdam Museum'||uit.includes('Q1820897')));
     return{naam,musea:m.map(m=>m.naam),max:950,haal:(st,n)=>europeana(p,n?m.filter(m=>m.naam===n):m,st,st===1&&!n)};
   })());
+  if((!p.reg||p.reg==='BE')&&!p.open)l.push({naam:'Collectie Gent',musea:Object.values(GENT),max:1e5,haal:(st,n)=>gent(p,st,n)});
   eu('Europeana',m=>!m.arch);
   if($('arch').checked)eu('Europeana (archieven)',m=>m.arch);
   if($('erf').checked&&!p.tot&&!p.open&&(!p.reg||p.reg==='BE'))l.push({naam:ERF,musea:[ERF],max:1e5,haal:st=>erfgoed(p,st)});
@@ -343,10 +349,66 @@ function bronnen(p){
 }
 /* ---------- Eén museum kiezen ---------- */
 let keuze='';
-const COL=new Map([[ERF,'BE'],...EU.map(m=>[m.naam,m.land]),...LD.map(m=>[m.naam,'NL'])]);
+/* ---------- Gent: vijf instellingen, live uit de open databank van de stad (CC0) ---------- */
+const GENT={hva:'Huis van Alijn',stam:'STAM Stadsmuseum Gent',industriemuseum:'Industriemuseum',dmg:'Design Museum Gent',archiefgent:'Archief Gent'};
+const GP='PREFIX c:<http://www.cidoc-crm.org/cidoc-crm/> PREFIX k:<http://www.w3.org/2004/02/skos/core#> PREFIX r:<http://www.w3.org/2000/01/rdf-schema#> PREFIX l:<https://linked.art/ns/terms/> ',
+  GF=['hva','stam','industriemuseum','dmg','archiefgent','archief'].map(g=>`FROM <http://stad.gent/ldes/${g}>`).join(' '),GM='https://api.collectie.gent/iiif/presentation/v2/manifest/';
+const gentHaal=(q,stop)=>getJSON('https://stad.gent/sparql?'+new URLSearchParams({query:GP+q,format:'application/sparql-results+json'}),{signal:stop});
+const gentVraag=async(q,stop)=>(await gentHaal(q,stop).catch(async e=>{if(stop.aborted)throw e;await new Promise(r=>setTimeout(r,1000));return gentHaal(q,stop)})).results.bindings.map(b=>Object.fromEntries(Object.entries(b).map(([k,v])=>[k,v.value])));
+function gentWoord(q){
+  return schoon(q).replace(/['-]/g,' ').split(/\s+/).filter(Boolean).map(t=>{
+    const f=new Set([t.toLowerCase(),...familie(t.toLowerCase()),...vormen(plat(t)).filter(v=>/^[a-z0-9 ]+$/.test(v)),...extraBij(t)].map(v=>v.replace(/[^\p{L}\p{N} ]/gu,' ').trim()).filter(Boolean));
+    return'('+[...f].map(v=>`'${v}${v.length>4&&!v.includes(' ')?'*':''}'`).join(' OR ')+')'}).join(' AND ');
+}
+async function gentZoek(p){
+  const w=gentWoord(p.q),t=`?t bif:contains "${w}"`;if(!w)return[];
+  const r=await gentVraag(`SELECT DISTINCT ?m ?k${p.tot?' ?d':''} ${GF} WHERE { { SELECT ?s (MAX(?x) AS ?k) WHERE {
+{ ?s c:P102_has_title ?t. ${t}. BIND(4 AS ?x) } UNION { ?s c:P3_has_note ?t. ${t}. BIND(1 AS ?x) }
+UNION { ?o k:prefLabel ?t. ${t}. { ?b c:P42_assigned ?o. ?s c:P41i_was_classified_by ?b } UNION { ?b c:P2_has_type ?o. ?s c:P62_depicts ?b } BIND(3 AS ?x) }
+UNION { ?o k:prefLabel ?t. ${t}. ?b c:P2_has_type ?o. ?i c:P129_is_about ?b. ?s c:P128_carries ?i. BIND(2 AS ?x) }
+UNION { ?e r:label ?t. ${t}. ?a l:equivalent ?e. ?b c:P14_carried_out_by ?a. ?s c:P108i_was_produced_by ?b. BIND(3 AS ?x) } } GROUP BY ?s }
+?s c:P129i_is_subject_of ?m.${p.tot?' ?s c:P108i_was_produced_by ?pr. ?pr <http://www.cidoc-crm.org/cidoc-crm/P4_has_time-span> ?d.':''} } LIMIT 10000`,AbortSignal.any?.([p.stop.signal,AbortSignal.timeout(25000)])??p.stop.signal);
+  const u=new Map();
+  for(const x of r){
+    if(!x.m.startsWith(GM))continue;const id=x.m.slice(GM.length),g=id.split(':')[0];if(!GENT[g]||g==='archiefgent'&&!$('arch').checked)continue;
+    if(p.tot){const j=[...x.d.matchAll(/\d{4}/g)].map(Number).filter(j=>j<2101);if(!j.length||Math.max(...j)<p.van||Math.min(...j)>p.tot)continue}
+    if(!(u.get(id)>=+x.k))u.set(id,+x.k);
+  }
+  // Beste treffers eerst, en de musea om beurten
+  const rij={};return[...u].map(([id,k])=>{const g=id.split(':')[0]+k;return{id,g:GENT[id.split(':')[0]],o:(4-k)*1e6+(rij[g]=(rij[g]||0)+1)}}).sort((a,b)=>a.o-b.o);
+}
+async function gent(p,start,n){
+  const alle=await(p.gent||=gentZoek(p)),l=n?alle.filter(x=>x.g===n):alle,per=new Map(),deel=l.slice(start-1,start-1+PER);
+  for(const x of alle)per.set(x.g,(per.get(x.g)||0)+1);
+  const m=new Map();
+  if(deel.length)for(const x of await gentVraag(`SELECT ?m (SAMPLE(?t) AS ?titel) (GROUP_CONCAT(DISTINCT ?n;separator="; ") AS ?maker) (SAMPLE(?d) AS ?jaar) ${GF} WHERE { VALUES ?m { ${deel.map(x=>'<'+GM+x.id.replace(/[<>"{}|\\^`\s]/g,encodeURIComponent)+'>').join(' ')} } ?s c:P129i_is_subject_of ?m. OPTIONAL{?s c:P102_has_title ?t} OPTIONAL{?s c:P108i_was_produced_by ?b. OPTIONAL{?b <http://www.cidoc-crm.org/cidoc-crm/P4_has_time-span> ?d} OPTIONAL{?b c:P14_carried_out_by ?a. ?a l:equivalent ?e. ?e r:label ?n}} } GROUP BY ?m`,AbortSignal.timeout(20000)))m.set(x.m.slice(GM.length),x);
+  return{total:l.length,per,items:deel.map(({id,g})=>{const x=m.get(id)||{};
+    return{titel:x.titel||'Zonder titel',maker:x.maker||'',jaar:(x.jaar||'').replace(/(\d{4})-\d\d-\d\d/g,'$1').replace(/^(\d+)\/\1$/,'$1').replace(/^(\d+)~/,'ca. $1').replace(/~/g,'').replace(/\/$/,'').replace('/',' - '),museum:g,img:'',man:GM+encodeURI(id),link:'https://data.collectie.gent/entity/'+encodeURI(id),bron:'Collectie van de Gentenaar',
+      meer:async()=>{const r=(await gentVraag(`SELECT (SAMPLE(?n) AS ?uitleg) (GROUP_CONCAT(DISTINCT ?l;separator=", ") AS ?onderwerp) ${GF} WHERE { ?s c:P129i_is_subject_of <${GM+id.replace(/[<>"{}|\\^`\s]/g,encodeURIComponent)}>. OPTIONAL{?s c:P3_has_note ?n} OPTIONAL{ { ?s c:P41i_was_classified_by/c:P42_assigned ?o } UNION { ?s c:P62_depicts/c:P2_has_type ?o } UNION { ?s c:P128_carries/c:P129_is_about/c:P2_has_type ?o } ?o k:prefLabel ?l } }`,AbortSignal.timeout(10000)))[0]||{};return r}}})};
+}
+// De foto van een Gents object staat in een apart bestandje (IIIF-manifest), dat we pas ophalen als de kaart in beeld komt.
+let manBezig=0;const manRij=[];
+function foto(x){return x.fotoP||=new Promise((ja,nee)=>{manRij.push([x,ja,nee]);manVerder()})}
+async function manVerder(){
+  if(manBezig>9||!manRij.length)return;manBezig++;const[x,ja,nee]=manRij.shift();
+  try{
+    let j;for(let i=0;;i++){
+      const r=await fetch(x.man,{signal:AbortSignal.timeout(60000)});
+      if(r.ok){j=await r.json();break}
+      // Antwoord in JSON: deze foto is niet openbaar. Anders weigerde de server even; dan nog één keer rustig opnieuw.
+      if(/json/.test(r.headers.get('content-type')||'')||r.status===404){x.geen=true;throw Error('geen openbare foto')}
+      if(i)throw Error('HTTP '+r.status);await new Promise(r=>setTimeout(r,3000))}
+    const c=j.sequences?.[0]?.canvases?.[0]?.images?.[0],b=url(c?.resource?.service?.['@id']);if(!b){x.geen=true;throw Error('geen foto')}
+    x.img=b+'/full/330,/0/default.jpg';x.groot=b+'/full/!960,960/0/default.jpg';x.recht=url(c.license)||'';x.houder=String(c.attribution||'').replace(/^rightsholder: |, source:.*$/g,'');ja(x);
+  }catch(e){if(!x.geen)x.fotoP=null;nee(e)}
+  manBezig--;manVerder();
+}
+const kijk='IntersectionObserver'in window?new IntersectionObserver(l=>{for(const e of l)if(e.isIntersecting){const im=e.target,x=im._w;kijk.unobserve(im);foto(x).then(()=>{im.src=x.img},()=>{x.geen||im.dispatchEvent(new Event('error',{bubbles:true}))})}},{rootMargin:'600px'}):null;
+
+const COL=new Map([[ERF,'BE'],...Object.values(GENT).map(n=>[n,'BE']),...EU.map(m=>[m.naam,m.land]),...LD.map(m=>[m.naam,'NL'])]);
 for(const w of WERKEN)for(const m of w[1])if(!COL.has(MUSEA[m][0]))COL.set(MUSEA[m][0],MUSEA[m][3]);
 const AFK={'Koninklijk Museum voor Schone Kunsten Antwerpen':'kmska','Museum voor Schone Kunsten Gent':'msk','Museum aan de Stroom':'mas','Rijksmuseum van Oudheden':'rmo','Koninklijke Musea voor Kunst en Geschiedenis':'kmkg','Koninklijke Musea voor Schone Kunsten van België':'kmskb','Wereldmuseum':'tropenmuseum volkenkunde afrika','Inventaris Onroerend Erfgoed':'gebouwen monumenten'};
-const BEKEND=['Wereldmuseum','Rijksmuseum Amsterdam','Koninklijk Museum voor Schone Kunsten Antwerpen','KBR (Koninklijke Bibliotheek van België)','Museum Plantin-Moretus','MoMu - ModeMuseum Antwerpen','Museum voor Schone Kunsten Gent','Groeningemuseum','Mauritshuis','Museum Boijmans Van Beuningen',ERF].filter(n=>COL.has(n));
+const BEKEND=['Koninklijk Museum voor Schone Kunsten Antwerpen','Museum voor Schone Kunsten Gent','Musea Brugge','Groeningemuseum','Huis van Alijn','STAM Stadsmuseum Gent','Industriemuseum','Design Museum Gent','Mu.Zee','Museum Plantin-Moretus','Museum aan de Stroom','MoMu - ModeMuseum Antwerpen','KBR (Koninklijke Bibliotheek van België)','Wereldmuseum','Rijksmuseum Amsterdam','Mauritshuis','Museum Boijmans Van Beuningen',ERF].filter(n=>COL.has(n));
 const GEBIED={BE:'Vlaanderen',BR:'Brussel',NL:'Nederland'};
 function toonKeuze(n){keuze=n;$('kb').textContent=n||'Alle musea';$('kw').hidden=!n;$('q').placeholder=n?'Zoek in '+n:'Bijvoorbeeld kat, molen of stilleven'}
 function zetKeuze(n){
@@ -392,7 +454,7 @@ function bedoelde(q,n){
 // Snelkeuze boven de resultaten
 function snel(s){
   s.tip??={};const leeg=s.bezig?false:s.n?!s.per.get(s.n):!s.per.size,b=leeg?(s.tip[s.n]??=bedoelde(s.p.q,s.n)||(s.n&&bedoelde(s.p.q,''))||''):'';
-  const l=[...s.per].sort((a,b)=>b[1]-a[1]);
+  const vl=n=>COL.get(n)==='NL'?0:1,l=[...s.per].sort((a,b)=>vl(b[0])-vl(a[0])||b[1]-a[1]);
   $('top').innerHTML=(b?`<button data-q="${esc(b)}"><b>Bedoelde je “${esc(b)}”?</b></button>`:'')+(s.n?`<button data-n="">Zoek “${esc(s.p.q)}” in alle musea</button>`:l.length<2?'':'<span>Toon alleen</span>'+l.slice(0,5).map(([n,c])=>`<button data-n="${esc(n)}">${esc(n)} <small>${c.toLocaleString('nl')}</small></button>`).join('')+(l.length>5?'<button data-meer>Ander museum kiezen</button>':''));
 }
 let vorige=null,wensExtra=[];
@@ -454,8 +516,19 @@ async function page(alleen){
   }));
   if(oud())return;
   s.laad--;
-  const mix=[];for(let i=0;i<PER;i++)for(const r of[la,...rijen])if(r[i]?.img)mix.push(r[i]);
-  add(mix);
+  const mix=[];for(let i=0;i<PER;i++)for(const r of[la,...rijen])if(r[i]?.img||r[i]?.man)mix.push(r[i]);
+  const nl=x=>COL.get(x.museum.split(', ')[0])==='NL'?1:0;mix.sort((a,b)=>nl(a)-nl(b));
+  add(mix.filter(x=>x.img));
+  // Gentse kaarten tonen we zodra hun foto er is, en na 8 seconden sowieso.
+  for(const x of mix)if(!x.img){
+    let er=false;const toon=()=>{if(!er&&!oud()&&!x.geen){er=true;add([x]);return true}};s.fotos=(s.fotos||0)+1;
+    setTimeout(toon,8000);
+    foto(x).then(toon,()=>{if(x.geen&&!oud()){
+      for(const b of s.bron)if(b.musea.includes(x.museum)&&b.naam==='Collectie Gent')b.total--;
+      const n=s.per.get(x.museum)-1;if(n>0)s.per.set(x.museum,n);else s.per.delete(x.museum);
+      if(er)for(const c of $('grid').children)if(items[c.dataset.i]===x){c.remove();break}
+    }}).finally(()=>{s.fotos--;if(!oud())meld(s)});
+  }
   $('more').disabled=s.laad>0;$('more').hidden=(s.bron.every(b=>b.klaar)&&s.li>=s.lok.length)||view!=='img';
   meld(s);
   if(mix.length)setTimeout(vanzelf,300);
@@ -463,7 +536,7 @@ async function page(alleen){
 // Vanzelf verder laden bij het scrollen
 function vanzelf(){if(view==='img'&&state&&scrollY>200&&!$('more').hidden&&!$('more').disabled&&items.length<1500&&$('more').getBoundingClientRect().top<innerHeight+500)page()}
 function meld(s){
-  const n=s.lok.length+s.bron.reduce((t,b)=>t+b.total,0),f=s.bron.filter(b=>b.fout&&(!s.n||b.musea.includes(s.n))).map(b=>b.naam==='LDmax'?'enkele grote Nederlandse musea':b.naam),w=f.length?` Nu niet bereikbaar: ${f.join(', ')}.`:s.bezig||s.p.ldR?.open&&(!s.n||LD.some(m=>m.naam===s.n))?' Er wordt nog verder gezocht…':'';
+  const n=s.lok.length+s.bron.reduce((t,b)=>t+b.total,0),f=s.bron.filter(b=>b.fout&&(!s.n||b.musea.includes(s.n))).map(b=>b.naam==='LDmax'?'enkele grote Nederlandse musea':b.naam),w=f.length?` Nu niet bereikbaar: ${f.join(', ')}.`:s.bezig||s.fotos||s.p.ldR?.open&&(!s.n||LD.some(m=>m.naam===s.n))?' Er wordt nog verder gezocht…':'';
   const q=s.p.q;
   if(!n&&s.bezig)say('Zoeken in alle collecties…');
   else say(n?`${n.toLocaleString('nl')} ${n===1?'beeld':'beelden'} voor “${q}” ${s.n?'in '+s.n:`uit ${s.per.size===1?'1 collectie':s.per.size+' collecties'}`}.${w}`:s.n?`Niets gevonden voor “${q}” in ${s.n}.${w}`:`Niets gevonden. Probeer een ander woord, of zoek per museum in de Museumlijst.${w}`,f.length);
@@ -471,17 +544,19 @@ function meld(s){
 }
 function add(n){
   const o=items.length;items.push(...n);
-  $('grid').insertAdjacentHTML('beforeend',n.map((x,i)=>`<div class="c" data-i="${o+i}"><button class="k"><img loading="lazy" decoding="async" src="${esc(x.img)}" alt=""><b>${esc(x.titel)}</b><span>${esc([x.maker,x.plaats||x.museum].filter(Boolean).join(' · '))}</span></button><button class="h" aria-pressed="${isFav(x)}" aria-label="Bewaren" title="Bewaren">${HART}</button></div>`).join(''));
+  $('grid').insertAdjacentHTML('beforeend',n.map((x,i)=>`<div class="c" data-i="${o+i}"><button class="k"><img ${x.img?`loading="lazy" decoding="async" src="${esc(x.img)}"`:'data-man'} alt=""><b>${esc(x.titel)}</b><span>${esc([x.maker,x.plaats||x.museum].filter(Boolean).join(' · '))}</span></button><button class="h" aria-pressed="${isFav(x)}" aria-label="Bewaren" title="Bewaren">${HART}</button></div>`).join(''));
+  for(const im of $('grid').querySelectorAll('img[data-man]')){im._w=items[im.closest('.c').dataset.i];im.removeAttribute('data-man');if(kijk)kijk.observe(im);else foto(im._w).then(x=>{im.src=x.img},()=>{})}
 }
 function say(t,e){$('st').textContent=t;$('st').className='st'+(e?' err':'')}
 
-const groot=x=>/wikimedia/.test(x.groot||'')?x.groot.replace(/\?width=.*/,''):(x.groot||x.img).replace(/\/full\/(960,|!960,960)\//,'/full/max/');
+const groot=x=>!x.img&&x.man?x.link:/wikimedia/.test(x.groot||'')?x.groot.replace(/\?width=.*/,''):(x.groot||x.img).replace(/\/full\/(960,|!960,960)\//,'/full/max/');
 const naamOm=m=>m.replace(/\(.*?\)|\[.*?\]/g,'').replace(/^([^,]+), ([^,]+)$/,'$2 $1').split(/,|;/)[0].trim();
 function detail(x){
+  if(!x.img&&x.man)foto(x).then(()=>{if(open0===x&&$('dlg').open)detail(x)},()=>{});
   const i=items.indexOf(x),row=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'',zoek=(q,t)=>`<button class="z" data-zoek="${esc(q)}">${esc(t)}</button>`;
   const ond=[...new Set(String(x.onderwerp||'').split(/[,;] /).map(t=>t.trim()).filter(t=>t.length>2&&t.length<32))].slice(0,10);
-  $('dlg').innerHTML=`<div class="d"><div class="foto"><a href="${esc(groot(x))}" target="_blank" rel="noopener" title="Open de grootste foto"><img src="${esc(x.groot||x.img)}" alt="${esc(x.titel)}"></a>${i>0?'<button class="pijl l" data-stap="-1" aria-label="Vorige">‹</button>':''}${i>=0&&i<items.length-1?'<button class="pijl r" data-stap="1" aria-label="Volgende">›</button>':''}</div>
-  <div><button id="cl">Sluiten</button><h2>${esc(x.titel)}</h2><dl>${row('Maker',x.maker?zoek(naamOm(x.maker),x.maker):'')}${row('Jaar',esc(x.jaar))}${row('Plaats',esc(x.plaats))}${row('Herkomst',esc(x.herkomst))}${row('Beschrijving',esc(x.uitleg))}${row('Onderwerp',ond.length?ond.map(t=>zoek(t,t)).join(''):esc(x.onderwerp))}${row(x.bron===ERF?'Collectie':'Museum',esc(x.museum))}${row('Bron',x.bron)}${row('Licentie',x.recht?`<a target="_blank" rel="noopener" href="${esc(x.recht)}">${esc(x.rechtNaam||licentie(x.recht))}</a>`:esc(x.rechtNaam||'Onbekend'))}</dl>
+  $('dlg').innerHTML=`<div class="d"><div class="foto"><a href="${esc(groot(x))}" target="_blank" rel="noopener" title="Open de grootste foto"><img src="${esc(x.groot||x.img||'data:,')}" alt="${esc(x.titel)}"></a>${i>0?'<button class="pijl l" data-stap="-1" aria-label="Vorige">‹</button>':''}${i>=0&&i<items.length-1?'<button class="pijl r" data-stap="1" aria-label="Volgende">›</button>':''}</div>
+  <div><button id="cl">Sluiten</button><h2>${esc(x.titel)}</h2><dl>${row('Maker',x.maker?zoek(naamOm(x.maker),x.maker):'')}${row('Jaar',esc(x.jaar))}${row('Plaats',esc(x.plaats))}${row('Herkomst',esc(x.herkomst))}${row('Beschrijving',esc(x.uitleg))}${row('Onderwerp',ond.length?ond.map(t=>zoek(t,t)).join(''):esc(x.onderwerp))}${row(x.bron===ERF?'Collectie':'Museum',esc(x.museum))}${row('Bron',x.bron)}${row('Rechten',esc(x.houder))}${row('Licentie',x.recht?`<a target="_blank" rel="noopener" href="${esc(x.recht)}">${esc(x.rechtNaam||licentie(x.recht))}</a>`:esc(x.rechtNaam||'Onbekend'))}</dl>
   <div class="doen"><button data-fav aria-pressed="${isFav(x)}">${isFav(x)?'Bewaard':'Bewaren'}</button><button data-kopie>Kopieer bronvermelding</button><a target="_blank" rel="noopener" href="${esc(groot(x))}">Grote foto</a><a target="_blank" rel="noopener" href="${esc(x.link)}">Bekijk bij de bron</a></div></div></div>`;
   open0=x;const im=$('dlg').querySelector('img');im.onerror=()=>{im.onerror=null;im.src=x.img};
   if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
@@ -490,16 +565,16 @@ function detail(x){
 }
 let open0=null;
 function licentie(u){const m=/licenses\/([a-z-]+)\/([\d.]+)/.exec(u);return m?`CC ${m[1].toUpperCase()} ${m[2]}`:/publicdomain\/(mark|zero)/.test(u)?'Publiek domein':/InC/.test(u)?'Auteursrechtelijk beschermd':u.replace(/^https?:\/\//,'')}
-function stap(n){let i=items.indexOf(open0)+n;while(items[i]&&!items[i].img)i+=n;if(items[i])detail(items[i])}
+function stap(n){let i=items.indexOf(open0)+n;while(items[i]&&!items[i].img&&!items[i].man)i+=n;if(items[i])detail(items[i])}
 
 /* ---------- Bewaren ---------- */
 const HART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.5c0 6.1-8.5 11.2-8.5 11.2Z"/></svg>';
-let fav=store.get('fav')||[],favSet=new Set(fav.map(x=>x.img));
-const isFav=x=>favSet.has(x.img);
+let fav=store.get('fav')||[],favSet=new Set(fav.map(x=>x.link));
+const isFav=x=>favSet.has(x.link);
 function wisselFav(x){
-  if(isFav(x))fav=fav.filter(y=>y.img!==x.img);else{const{meer,...y}=x;fav=[y,...fav]}
-  store.set('fav',fav);favSet=new Set(fav.map(y=>y.img));telFav();
-  for(const c of $('grid').children)if(items[c.dataset.i]?.img===x.img)c.querySelector('.h').setAttribute('aria-pressed',isFav(x));
+  if(isFav(x))fav=fav.filter(y=>y.link!==x.link);else{const{meer,fotoP,...y}=x;fav=[y,...fav]}
+  store.set('fav',fav);favSet=new Set(fav.map(y=>y.link));telFav();
+  for(const c of $('grid').children)if(items[c.dataset.i]?.link===x.link)c.querySelector('.h').setAttribute('aria-pressed',isFav(x));
 }
 const telFav=()=>$('t3').textContent='Bewaard'+(fav.length?` (${fav.length})`:'');
 function showFav(){
@@ -531,7 +606,7 @@ const IDEE=['kat','molen','masker','speelkaart','heks','stilleven','schip','kant
 function thuis(){
   run++;vorige?.abort();state=null;state0.q='';extra=[];ookLijst=[];toonOok();if(view!=='img')tab('img',true);adres();
   items=[];$('grid').textContent='';$('more').hidden=$('edb').hidden=true;
-  const l=WERKEN,uit=new Map();for(let k=0;k<4000&&uit.size<24;k++){const w=l[Math.random()*l.length|0];if(!/^(ld|dams):/.test(w[0])&&w[4]&&!/^Zonder titel/.test(w[2])&&(!keuze||w[1].some(m=>MUSEA[m][0]===keuze)))uit.set(w[0],w)}
+  const l=WERKEN,uit=new Map();for(let k=0;k<4000&&uit.size<24;k++){const w=l[Math.random()*l.length|0];if(!/^(ld|dams):/.test(w[0])&&(keuze||w[1].some(m=>MUSEA[m][3]!=='NL'))&&w[4]&&!/^Zonder titel/.test(w[2])&&(!keuze||w[1].some(m=>MUSEA[m][0]===keuze)))uit.set(w[0],w)}
   add([...uit.values()].map(kaart));
   say(keuze?`Typ een zoekwoord om in ${keuze} te zoeken.`:'Typ een zoekwoord, of begin met een idee.');
   $('top').innerHTML=IDEE.map(w=>`<button data-q="${w}">${w}</button>`).join('')+'<button data-verras><b>Verras me</b></button>';
@@ -606,7 +681,7 @@ $('ook').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=b.d
   if(w)extra=extra.includes(w)?extra.filter(x=>x!==w):[...extra,w];else extra=extra.length===ookLijst.length?[]:[...ookLijst];toonOok();search()};
 $('q').oninput=e=>{suggesties();if(e.inputType==='insertReplacementText'||!e.inputType&&$('q').value.length>2)search()};
 $('t3').onclick=()=>tab('fav');telFav();
-$('grid').addEventListener('error',e=>{if(e.target.tagName!=='IMG')return;const k=e.target.closest('.c');if(items[k?.dataset.i]?.ld){if(view==='img')return k.remove()}const g=document.createElement('i');g.textContent='Foto laadt niet';e.target.replaceWith(g);if(!gelukt&&++mis>=4)$('blok').hidden=false},true);
+$('grid').addEventListener('error',e=>{if(e.target.tagName!=='IMG')return;const t=e.target;if(t._w?.img&&(t.n=(t.n||0)+1)<3){const u=t._w.img;setTimeout(()=>{t.src='';t.src=u},600*t.n);return}const k=e.target.closest('.c');if(items[k?.dataset.i]?.ld){if(view==='img')return k.remove()}const g=document.createElement('i');g.textContent=t._w?'Foto bij de bron':'Foto laadt niet';e.target.replaceWith(g);if(!gelukt&&++mis>=4)$('blok').hidden=false},true);
 $('grid').addEventListener('load',()=>{gelukt=true;$('blok').hidden=true},true);
 $('dlg').onclick=e=>{
   if(e.target===$('dlg')||e.target.id==='cl')return $('dlg').close();const b=e.target.closest('button');if(!b)return;

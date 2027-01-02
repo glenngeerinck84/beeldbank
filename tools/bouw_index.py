@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bouwt ../index-data.js: kunstwerken met foto per museum (Wikidata, CC0).
-Draai eerst bouw_kmska.py, bouw_antwerpen.py en bouw_ldmax.py met dezelfde cachemap.
+Draai eerst bouw_vkc.py (kmska, msk, brugge, muzee), bouw_antwerpen.py en bouw_ldmax.py met dezelfde cachemap.
 Gebruik: python3 bouw_index.py [cachemap]   Opnieuw starten gaat verder waar het stopte."""
 import hashlib,json,os,sys,time,urllib.parse,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -39,7 +39,7 @@ for r in REG:
 musea.setdefault('Q51674344',['Musea Brugge','Brugge','https://www.museabrugge.be','BE'])
 n={x['m']:int(x['n']) for r in REG for x in T[r] if x['m'] in musea}
 # KBR is een bibliotheek en staat dus niet in de museumlijst; het Prentenkabinet telt als KBR.
-KBR,PK='Q383931','Q98214461'
+KBR,PK='Q383931','Q98214461';SAMEN={PK:KBR}
 # Pakketten van hooguit ~1500 werken per vraag; grote musea krijgen een eigen vraag.
 pak,cur,som=[],[],0
 for m in sorted(n,key=lambda k:-n[k]):
@@ -47,6 +47,13 @@ for m in sorted(n,key=lambda k:-n[k]):
     cur.append(m);som+=n[m]
 if cur:pak.append(cur)
 pak.append([KBR,PK]);musea[KBR]=['KBR (Koninklijke Bibliotheek van België)','Brussel','https://www.kbr.be/nl/','BR']
+# Vlaamse verzamelingen die geen museum heten en daarom niet in de museumlijst staan
+for m,naam,plaats,site,bij in [('Q29016912','FelixArchief','Antwerpen','https://felixarchief.antwerpen.be/',[]),('Q47885560','Universiteit Antwerpen','Antwerpen','https://www.uantwerpen.be/',['Q59310722','Q56303462']),
+    ('Q99174870','Raakvlak','Brugge','https://www.raakvlak.be/',[]),('Q2780100','Koning Boudewijnstichting','','https://www.erfgoed-kbs.be/',['Q47458848']),('Q54082797','The Phoebus Foundation','Antwerpen','https://phoebusfoundation.org/',[]),
+    ('Q112958007','KU Leuven','Leuven','https://www.kuleuven.be/',[]),('Q1846753','KADOC','Leuven','https://kadoc.kuleuven.be/',[]),('Q2173225','Collectie Vlaamse Gemeenschap','','https://www.vlaanderen.be/kunst-en-erfgoed',[]),
+    ('Q58072385','Collectie Van Herck','Antwerpen','',[])]:
+    musea[m]=[naam,plaats,site,'BE'];pak.append([m]+bij)
+    for b in bij:SAMEN[b]=m
 print(len(musea),'musea,',len(n),'met werken,',sum(n.values()),'werken,',len(pak),'pakketten',flush=True)
 def haal(p):
     v='VALUES ?m {%s} ?i wdt:P195 ?m; wdt:P18 ?g.'%' '.join('wd:'+m for m in p);k=hashlib.md5(v.encode()).hexdigest()[:12]
@@ -61,25 +68,38 @@ with ThreadPoolExecutor(3) as ex:
         mk={x['i']:x.get('maker','') for x in b or[]};d={}
         for x in c or[]:d.setdefault(x['i'],[]).append(x['l'])
         for x in a or[]:
-            if x['m']==PK:x['m']=KBR
+            x['m']=SAMEN.get(x['m'],x['m'])
             if x['i'] in W:
                 if x['m'] not in W[x['i']][0]:W[x['i']][0].append(x['m'])
                 continue
             W[x['i']]=[[x['m']],x.get('tn') or x.get('te') or 'Zonder titel',x.get('te','') if x.get('tn') and x.get('te')!=x.get('tn') else '',mk.get(x['i'],''),x.get('jaar',''),urllib.parse.unquote(x['img'].split('FilePath/')[-1]),', '.join(sorted(set(d.get(x['i'],[]))))]
-KM='Q1471477';kf=os.path.join(CACHE,'kmska.json')
-if os.path.exists(kf):
-    # KMSKA's eigen gegevens gaan voor; dubbels uit Wikidata herkennen we aan het inventarisnummer.
+import re
+def recht(r):
+    c=r.get('credit','');u=r['recht'] or next(iter(re.findall(r'https?://\S+',c)),'')
+    if u:return u
+    if re.match(r'publi(c|ek) domein?',c,re.I):return 'https://creativecommons.org/publicdomain/mark/1.0/'
+    return 'http://rightsstatements.org/vocab/InC/1.0/' if c else ''
+# De eigen gegevens van deze musea gaan voor; dubbels uit Wikidata herkennen we aan het inventarisnummer.
+for kort,KM in [('kmska','Q1471477'),('msk','Q2365880'),('brugge','Q51674344'),('muzee','Q1928672')]:
+    kf=os.path.join(CACHE,kort+'.json')
+    if not os.path.exists(kf):continue
     K=[r for r in json.load(open(kf,encoding='utf-8')) if r['beeld']]
-    inv={r['inv']:r for r in K};dubbel=0
-    nrs=ask('inv'+KM,'SELECT ?i ?v WHERE { ?i p:P217 ?s. ?s ps:P217 ?v; pq:P195 wd:%s. }'%KM)or[]
-    nrs+=ask('inw'+KM,'SELECT ?i ?v WHERE { ?i wdt:P195 wd:%s; wdt:P217 ?v. }'%KM)or[]
+    groep=[KM]+(['Q1948674'] if kort=='brugge' else [])  # Groeningemuseum hoort bij Musea Brugge
+    nrm=lambda t:re.sub(r'[^A-Z0-9]','',t.upper());inv={nrm(r['inv']):r for r in K};dubbel=0;nrs=[]
+    for g in groep:
+        nrs+=ask('inv'+g,'SELECT ?i ?v WHERE { ?i p:P217 ?s. ?s ps:P217 ?v; pq:P195 wd:%s. }'%g)or[]
+        nrs+=ask('inw'+g,'SELECT ?i ?v WHERE { ?i wdt:P195 wd:%s; wdt:P217 ?v. }'%g)or[]
     for x in nrs:
-        w=W.get(x['i']);r=inv.get(x['v'])
-        if w and r and KM in w[0]:
+        w=W.get(x['i']);r=inv.get(nrm(x['v']))
+        if w and r and set(groep)&set(w[0]):
             r['onderwerp']=', '.join(dict.fromkeys([t for t in r['onderwerp'].split(', ')+w[6].split(', ') if t]))
-            r['ook']=[m for m in w[0] if m!=KM];del W[x['i']];dubbel+=1
-    for r in K:W['kmska:'+r['id']]=[[KM]+r.get('ook',[]),r['titel'],r['en'],r['maker'],r['jaar'],r['beeld'],r['onderwerp'],r['recht']]
-    print('KMSKA:',len(K),'werken,',dubbel,'dubbels samengevoegd')
+            r['ook']=r.get('ook',[])+[m for m in w[0] if m!=KM];r['jaar']=r['jaar'] or w[4];del W[x['i']];dubbel+=1
+    for r in K:
+        if kort=='brugge' and 'GRO' in r['inv']:r['ook']=r.get('ook',[])+['Q1948674']
+        mk=r['maker'] if kort!='msk' else re.sub(r'^([^,]+), ([^,]+)$',r'\2 \1',r['maker'])
+        b=r['beeld'] if kort=='kmska' else re.search(r'(\d+)\.tif',r['beeld']).group(1)
+        W[kort+':'+r['id']]=[list(dict.fromkeys([KM]+r.get('ook',[]))),r['titel'],r['en'],mk,r['jaar'],b,r['onderwerp'],recht(r)]
+    print(kort,len(K),'werken,',dubbel,'dubbels samengevoegd')
 af=os.path.join(CACHE,'antwerpen.json')
 if os.path.exists(af):
     # Stad Antwerpen (bouw_antwerpen.py). Werken die al via Wikidata in de index zitten, slaan we over.
@@ -109,7 +129,7 @@ if os.path.exists(lf):
             W['ld:'+o.replace('https://n2t.net/','')]=[[m],' '.join(ti.split())[:300],'',mk,j,i.split('/')[5],k];t+=1
     print('LDmax:',t,'werken')
 with open(os.path.join(HIER,'..','index-data.js'),'w',encoding='utf-8') as f:
-    f.write('// Gemaakt door tools/bouw_index.py. Bronnen: Wikidata (CC0), datahub Vlaamse Kunstcollectie DAMS Stad Antwerpen en LDmax.\nwindow.MUSEA=')
+    f.write('// Gemaakt door tools/bouw_index.py. Bronnen: Wikidata (CC0), datahub Vlaamse Kunstcollectie, DAMS Stad Antwerpen en LDmax.\nwindow.MUSEA=')
     json.dump(musea,f,ensure_ascii=False,separators=(',',':'));f.write(';\nwindow.WERKEN=[\n')
     f.write(',\n'.join(json.dumps([i]+w,ensure_ascii=False,separators=(',',':')) for i,w in W.items()));f.write('\n];\n')
 print('klaar:',len(W),'werken;',sum(bool(w[6]) for w in W.values()),'met onderwerp;',fout,'pakketten onvolledig')
